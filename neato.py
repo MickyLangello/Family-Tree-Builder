@@ -1,77 +1,34 @@
 import graphviz
 import os
 import re
+import json
+from typing import List, Dict, Set, Tuple, Any
 
 # Папка для вывода
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-OUT_DIR = os.path.join(BASE_DIR, "outputs")
+BASE_DIR: str = os.path.dirname(os.path.abspath(__file__))
+OUT_DIR: str = os.path.join(BASE_DIR, "outputs")
+DATA_FILE: str = os.path.join(BASE_DIR, "data.json")
 os.makedirs(OUT_DIR, exist_ok=True)
 
-# ── 1. ДАННЫЕ ────────────────────────────────────────────────────────────────
-families = [
-    (['Адам', 'Эва'], ['Рут Кросс']),
-    (['Тина Норман', 'Вальтер Норман'], ['Генри Норман']),
-    (['Рут Кросс', 'Виктор Салли'], ['Лила Грин (Салли)']),
-    (['Рут Кросс', 'Ив Кросс'], ['Винсент Кросс']),
-    (['Винсент Кросс', 'Тера Кросс'], ['Артур Кросс']),
-    (['Генри Норман', 'Лила Грин (Салли)'], ['Элен Лестер (Норман)']),
-    (['Алан Лестер', 'Элен Лестер (Норман)'], ['Пол Лестер', 'Дэвид Лестер']),
-    (['Иэн Грин', 'Джейн Грин'], ['Лео Грин', 'Майкл Грин', 'Роза Фишер (Грин)']),
-    (['Майкл Грин', 'Айрис Грин'], []),
-    (['Лила Грин (Салли)', 'Майкл Грин'], ['Грейс Бойд (Грин)']),
-    (['Грейс Бойд (Грин)', 'Дэниел Бойд'], ['Макс Бойд']),
-    (['Грег Бойд', 'Зои Бойд'], ['Алекс Бойд-1', 'Джон Бойд', 'Юджин Бойд']),
-    (['Алекс Бойд-1', 'Роза Бойд-2'], ['Игор Бойд', 'Сэм Бойд']),
-    (['Эдит Эндрюс (Грант)', 'Питер Эндрюс-1'], ['Люси Бойд (Эндрюс)', 'Грейс Эндрюс-1', 'Вэн Эндрюс', 'Винс Эндрюс']),
-    (['Люси Бойд (Эндрюс)', 'Джон Бойд'], ['Дэниел Бойд', 'Оливер Бойд']),
-    (['Оливер Бойд', 'Элис Бойд (Эванс)'], ['Арчи Бойд']),
-    (['Вэн Эндрюс', 'Валери Эндрюс'], ['Грейс Эндрюс-2', 'Стив Эндрюс', 'Питер Эндрюс-2']),
-    (['Юджин Бойд', 'Роза Бойд'], ['Вивиан Закари (Бойд)']),
-    (['Дэвид Лестер', 'Трейси Лестер (Миллер)'], ['Макс Миллер']),
-    (['Вивиан Закари (Бойд)'], ['Дэн Закари']),
-    (['Сэм Бойд', 'Айрис Бойд (Браун)'], ['Алекс Бойд-2', 'Анна Бойд']),
-    (['Грейс Эндрюс-2', 'Энди Эндрюс'], ['Виктория Эндрюс', 'Кэрол Эндрюс']),
-    (['Питер Эндрюс-2', 'Элен Эндрюс'], ['Питер Эндрюс-3']),
-    (['Роза Фишер (Грин)'], ['Грейс Дэвис (Фишер)']),
-    (['Грейс Дэвис (Фишер)', 'Кевин Дэвис'], ['Трейси Дэвис']),
-]
+# ── 1. ЗАГРУЗКА ДАННЫХ ───────────────────────────────────────────────────────
+with open(DATA_FILE, "r", encoding="utf-8") as f:
+    data: Dict[str, Any] = json.load(f)
 
-MALES = {
-    "Адам", "Виктор Салли", "Винсент Кросс", "Артур Кросс",
-    "Вальтер Норман", "Генри Норман", "Алан Лестер", "Пол Лестер",
-    "Дэвид Лестер", "Майкл Грин", "Иэн Грин", "Лео Грин",
-    "Дэниел Бойд", "Макс Бойд", "Грег Бойд",
-    "Алекс Бойд-1", "Игор Бойд", "Сэм Бойд",
-    "Джон Бойд", "Юджин Бойд", "Питер Эндрюс-1",
-    "Вэн Эндрюс", "Винс Эндрюс", "Оливер Бойд", "Арчи Бойд",
-    "Стив Эндрюс", "Питер Эндрюс-2", "Ив Кросс", "Макс Миллер",
-    "Дэн Закари", "Алекс Бойд-2", "Энди Эндрюс", "Питер Эндрюс-3",
-    "Кевин Дэвис"
-}
-
-FEMALES = {
-    "Эва", "Рут Кросс", "Тера Кросс", "Тина Норман",
-    "Лила Грин (Салли)", "Элен Лестер (Норман)", "Джейн Грин",
-    "Роза Фишер (Грин)", "Айрис Грин", "Грейс Бойд (Грин)", "Зои Бойд",
-    "Роза Бойд", "Вивиан Закари (Бойд)", "Эдит Эндрюс (Грант)",
-    "Люси Бойд (Эндрюс)", "Грейс Эндрюс-1", "Валери Эндрюс",
-    "Элис Бойд (Эванс)", "Грейс Эндрюс-2", "Трейси Лестер (Миллер)",
-    "Айрис Бойд (Браун)", "Анна Бойд", "Элен Эндрюс",
-    "Виктория Эндрюс", "Кэрол Эндрюс", "Грейс Дэвис (Фишер)",
-    "Трейси Дэвис", "Роза Бойд-2"
-}
+families: List[List[List[str]]] = data["families"]
+MALES: Set[str] = set(data["males"])
+FEMALES: Set[str] = set(data["females"])
 
 # ── 2. ВСПОМОГАТЕЛЬНАЯ ФУНКЦИЯ ДЛЯ ОЧИСТКИ ИМЕНИ ─────────────────────────────
-def get_display_name(name):
-    """Удаляет индекс (напр. -2) для отображения на графе."""
+def get_display_name(name: str) -> str:
+    """Удаляет индекс (напр. 'Саша-1' -> 'Саша') для отображения на графе."""
     return re.sub(r'-\d+$', '', name)
 
 # ── 3. АЛГОРИТМ СТАБИЛИЗАЦИИ ПОКОЛЕНИЙ ───────────────────────────────────────
-all_people = MALES | FEMALES
+all_people: Set[str] = MALES | FEMALES
 
 # Строим граф относительных расстояний между поколениями.
 # Ключ: человек, Значение: словарь {сосед: разница_в_поколениях}
-adj = {p: {} for p in all_people}
+adj: Dict[str, Dict[str, int]] = {p: {} for p in all_people}
 
 for parents, children in families:
     # Супруги строго одного поколения (разница 0)
@@ -87,14 +44,14 @@ for parents, children in families:
             adj[c][p] = -1
 
 # Обход графа (BFS) для вычисления относительных поколений
-gen_map = {}
+gen_map: Dict[str, int] = {}
 for start_node in all_people:
     if start_node not in gen_map:
-        queue = [start_node]
-        gen_map[start_node] = 0 # Точка отсчета для текущей ветви
+        queue: List[str] = [start_node]
+        gen_map[start_node] = 0  # Точка отсчета для текущей ветви
         
         while queue:
-            curr = queue.pop(0)
+            curr: str = queue.pop(0)
             for neighbor, diff in adj[curr].items():
                 if neighbor not in gen_map:
                     # Назначаем поколение относительно текущего человека
@@ -102,12 +59,12 @@ for start_node in all_people:
                     queue.append(neighbor)
 
 # Сдвигаем все поколения так, чтобы самый старший предок получил поколение 1.
-min_gen = min(gen_map.values())
-offset = 1 - min_gen
+min_gen: int = min(gen_map.values())
+offset: int = 1 - min_gen
 for p in gen_map:
     gen_map[p] += offset
 
-GEN_COLORS = {
+GEN_COLORS: Dict[int, str] = {
     1: "#C1E1C1", 2: "#FFF9C4", 3: "#FFE0B2", 4: "#F8BBD0", 5: "#BBDEFB", 6: "#E1BEE7"
 }
 
@@ -120,9 +77,9 @@ g.attr(
 
 # Узлы людей
 for name in all_people:
-    gen = gen_map.get(name, 1)
-    fill_color = GEN_COLORS.get(gen, "#FFFFFF")
-    border_color = "#1F77B4" if name in MALES else "#D62728"
+    gen: int = gen_map.get(name, 1)
+    fill_color: str = GEN_COLORS.get(gen, "#FFFFFF")
+    border_color: str = "#1F77B4" if name in MALES else "#D62728"
     
     g.node(name, label=get_display_name(name), 
            shape="box", style="filled,rounded,bold", 
@@ -132,30 +89,30 @@ for name in all_people:
 # Узлы связей
 for i, (parents, children) in enumerate(families):
     if len(parents) == 2:
-        uid = f"u_{i}"
+        uid: str = f"u_{i}"
         g.node(uid, label="", shape="point", width="0.04", color="#27AE60")
         for p in parents:
             g.edge(p, uid, dir="none", color="#27AE60", penwidth="2", len="0.8")
         for child in children:
             g.edge(uid, child, color="#7F8C8D", penwidth="1.2", arrowsize="0.7", len="1.2")
     elif len(parents) == 1:
-        p = parents[0]
+        p: str = parents[0]
         for child in children:
             g.edge(p, child, color="#7F8C8D", penwidth="1.2", arrowsize="0.7", len="1.3")
 
 # ── 5. ЛЕГЕНДА ───────────────────────────────────────────────────────────────
-max_gen = max(gen_map.values())
-legend_html = '<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">'
+max_gen: int = max(gen_map.values())
+legend_html: str = '<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">'
 legend_html += '<TR><TD COLSPAN="2" BORDER="0"><B>Поколения</B></TD></TR>'
 for g_num in range(1, max_gen + 1):
-    c = GEN_COLORS.get(g_num, "#FFFFFF")
+    c: str = GEN_COLORS.get(g_num, "#FFFFFF")
     legend_html += f'<TR><TD BGCOLOR="{c}" WIDTH="20"></TD><TD BORDER="0">Поколение {g_num}</TD></TR>'
 legend_html += '</TABLE>>'
 
 g.node("legend", label=legend_html, shape="none", pos="-3,-3!")
 
 # ── 6. СОХРАНЕНИЕ ───────────────────────────────────────────────────────────
-output_path = os.path.join(OUT_DIR, "family_tree_production")
+output_path: str = os.path.join(OUT_DIR, "family_tree")
 g.render(output_path, format="pdf", cleanup=True)
 
 print(f"Готово! Файл: {output_path}.pdf")
