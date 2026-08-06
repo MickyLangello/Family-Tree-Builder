@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Родословная: редактор</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css" />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-header__title">
+    <span class="spine-mark" aria-hidden="true"></span>
+    <div>
+      <h1>Родословная</h1>
+      <p class="app-header__tagline">Редактор семейного древа</p>
+    </div>
+  </div>
+  <div class="app-header__legend" id="gen-legend" aria-hidden="true"></div>
+</header>
+
+<main class="layout">
+
+  <!-- ───────────────────────── LEFT: EDITOR ───────────────────────── -->
+  <aside class="editor-panel">
+
+    <nav class="tabs" role="tablist" aria-label="Режим редактирования">
+      <button class="tab is-active" data-mode="constructor" role="tab" aria-selected="true">Конструктор</button>
+      <button class="tab" data-mode="json" role="tab" aria-selected="false">JSON</button>
+    </nav>
+
+    <!-- Constructor mode -->
+    <section class="mode-panel is-active" id="mode-constructor">
+
+      <div class="editor-section">
+        <div class="editor-section__head">
+          <h2>Люди</h2>
+          <span class="count-badge" id="people-count">0</span>
+        </div>
+
+        <form id="person-form" class="inline-form">
+          <input type="text" id="person-name" placeholder="Имя человека" autocomplete="off" required />
+          <div class="gender-toggle" role="radiogroup" aria-label="Пол">
+            <input type="radio" name="gender" id="gender-male" value="male" checked />
+            <label for="gender-male" class="chip chip--male">М</label>
+            <input type="radio" name="gender" id="gender-female" value="female" />
+            <label for="gender-female" class="chip chip--female">Ж</label>
+          </div>
+          <button type="submit" class="btn btn--accent">Добавить</button>
+        </form>
+
+        <ul class="people-list" id="people-list"></ul>
+      </div>
+
+      <div class="editor-section">
+        <div class="editor-section__head">
+          <h2>Семьи</h2>
+          <span class="count-badge" id="families-count">0</span>
+        </div>
+
+        <form id="family-form" class="stacked-form">
+          <div class="field-row">
+            <label>Родитель 1
+              <select id="parent1"></select>
+            </label>
+            <label>Родитель 2 <span class="hint">необязательно</span>
+              <select id="parent2"><option value="">Нет</option></select>
+            </label>
+          </div>
+          <fieldset class="children-picker">
+            <legend>Дети</legend>
+            <div id="children-checkboxes" class="checkbox-grid"></div>
+          </fieldset>
+          <button type="submit" class="btn btn--accent">Добавить семью</button>
+        </form>
+
+        <ul class="families-list" id="families-list"></ul>
+      </div>
+    </section>
+
+    <!-- JSON mode -->
+    <section class="mode-panel" id="mode-json">
+      <div class="editor-section editor-section--fill">
+        <div class="editor-section__head">
+          <h2>JSON</h2>
+          <div class="head-actions">
+            <span class="hint">families / males / females</span>
+            <button class="btn btn--ghost btn--small" id="format-json-btn" type="button">Форматировать</button>
+          </div>
+        </div>
+        <textarea id="json-editor"></textarea>
+        <p class="error-banner" id="json-error" hidden></p>
+      </div>
+    </section>
+
+    <!-- Persistence: sample / save / load / import / export -->
+    <section class="storage-panel">
+      <div class="editor-section__head">
+        <h2>Мои деревья</h2>
+      </div>
+      <div class="storage-row">
+        <select id="saved-trees"><option value="">Выберите сохранённое</option></select>
+        <button class="btn btn--ghost" id="load-tree-btn" type="button">Загрузить</button>
+        <button class="btn btn--ghost btn--danger" id="delete-tree-btn" type="button">Удалить</button>
+      </div>
+      <div class="storage-row">
+        <input type="text" id="save-name" placeholder="Название для сохранения" autocomplete="off" />
+        <button class="btn btn--ghost" id="save-tree-btn" type="button">Сохранить как…</button>
+      </div>
+      <div class="storage-row">
+        <button class="btn btn--ghost" id="load-sample-btn" type="button">Загрузить пример</button>
+        <button class="btn btn--ghost" id="export-json-btn" type="button">Экспорт JSON</button>
+        <label class="btn btn--ghost file-btn">
+          Импорт JSON
+          <input type="file" id="import-json-input" accept="application/json" hidden />
+        </label>
+      </div>
+    </section>
+
+  </aside>
+
+  <!-- ───────────────────────── RIGHT: CANVAS ───────────────────────── -->
+  <section class="canvas-panel">
+    <div class="canvas-toolbar">
+      <button class="btn btn--primary" id="generate-btn" type="button">
+        <span class="btn__icon" aria-hidden="true">⚡</span> Сгенерировать
+      </button>
+      <button class="btn btn--ghost" id="download-pdf-btn" type="button" disabled>Скачать PDF</button>
+      <div class="zoom-controls">
+        <button class="btn btn--icon" id="zoom-out-btn" type="button" aria-label="Уменьшить">−</button>
+        <button class="btn btn--icon" id="zoom-reset-btn" type="button" aria-label="Сбросить масштаб">⤢</button>
+        <button class="btn btn--icon" id="zoom-in-btn" type="button" aria-label="Увеличить">+</button>
+      </div>
+    </div>
+
+    <p class="error-banner" id="render-error" hidden></p>
+
+    <div class="canvas-viewport" id="canvas-viewport">
+      <div class="canvas-surface" id="canvas-surface"></div>
+      <p class="canvas-empty" id="canvas-empty">Нажмите «Сгенерировать», чтобы построить древо</p>
+    </div>
+  </section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
