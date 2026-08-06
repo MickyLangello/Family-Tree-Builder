@@ -117,6 +117,62 @@ export function removePerson(name) {
   }, "constructor");
 }
 
+/** Rename a person everywhere they're referenced (people lists + family roles). */
+export function renamePerson(oldName, newName) {
+  updateData((d) => {
+    d.males = d.males.map((n) => (n === oldName ? newName : n));
+    d.females = d.females.map((n) => (n === oldName ? newName : n));
+    d.families = d.families.map(([parents, children]) => [
+      parents.map((n) => (n === oldName ? newName : n)),
+      children.map((n) => (n === oldName ? newName : n)),
+    ]);
+  }, "constructor");
+}
+
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Finds the next `count` free "-N" disambiguation tags for `baseName`,
+ * skipping any already used by unrelated homonyms (e.g. if "-1" is taken,
+ * the next pair returned is [2, 3], not [1, 2]).
+ */
+function nextFreeTags(baseName, people, count) {
+  const suffix = new RegExp(`^${escapeRegExp(baseName)}-(\\d+)$`);
+  const used = new Set();
+  for (const name of people) {
+    const match = suffix.exec(name);
+    if (match) used.add(Number(match[1]));
+  }
+  const tags = [];
+  for (let n = 1; tags.length < count; n++) {
+    if (!used.has(n)) tags.push(n);
+  }
+  return tags;
+}
+
+/**
+ * Adds a person, resolving an exact-name collision by tagging both
+ * homonyms instead of blocking (e.g. "Роза Бойд" -> existing one becomes
+ * "Роза Бойд-1", the new one is added as "Роза Бойд-2"). Mirrors the "-N"
+ * convention that get_display_name() on the backend already strips when
+ * rendering. Returns what happened so the UI can inform the person.
+ */
+export function addPersonDedup(name, gender) {
+  const people = allPeople();
+  if (!people.includes(name)) {
+    addPerson(name, gender);
+    return { renamedFrom: null, renamedTo: null, added: name };
+  }
+  const [tag1, tag2] = nextFreeTags(name, people, 2);
+  const renamedTo = `${name}-${tag1}`;
+  const added = `${name}-${tag2}`;
+  renamePerson(name, renamedTo);
+  addPerson(added, gender);
+  return { renamedFrom: name, renamedTo, added };
+}
+
 export function addFamily(parents, children) {
   updateData((d) => {
     d.families.push([parents, children]);
@@ -127,4 +183,22 @@ export function removeFamily(index) {
   updateData((d) => {
     d.families.splice(index, 1);
   }, "constructor");
+}
+
+/** Wipe the current tree back to empty (used by the "Очистить всё" button). */
+export function clearAll() {
+  setData(emptyData(), "constructor");
+}
+
+const NAME_TAG_RE = /^(.*)-(\d+)$/;
+
+/**
+ * Splits "Роза Бойд-2" into { base: "Роза Бойд", tag: "2" } (tag is null
+ * when untagged) so the UI can show the "-N" as a small badge instead of
+ * plain text. Mirrors get_display_name() on the backend, which strips the
+ * same suffix when rendering the tree.
+ */
+export function splitNameTag(name) {
+  const match = NAME_TAG_RE.exec(name);
+  return match ? { base: match[1], tag: match[2] } : { base: name, tag: null };
 }

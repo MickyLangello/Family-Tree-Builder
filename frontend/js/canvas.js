@@ -37,12 +37,14 @@ function zoomBy(factor) {
   applyTransform();
 }
 
+const GENERATE_ICON =
+  '<svg class="btn__icon" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">' +
+  '<path d="M11 2 4 11h5l-1 7 7-9h-5l1-7Z" fill="currentColor"/></svg>';
+
 function setBusy(isBusy) {
   const btn = document.getElementById("generate-btn");
   btn.disabled = isBusy;
-  btn.innerHTML = isBusy
-    ? "Строим..."
-    : '<span class="btn__icon" aria-hidden="true">⚡</span> Сгенерировать';
+  btn.innerHTML = isBusy ? "Строим..." : `${GENERATE_ICON} Сгенерировать`;
 }
 
 function setEmptyStateVisible(visible) {
@@ -114,8 +116,14 @@ function wirePanAndZoom() {
 
   viewport.addEventListener("pointermove", (event) => {
     if (!isDragging) return;
-    translateX += (event.clientX - lastX) / scale;
-    translateY += (event.clientY - lastY) / scale;
+    // translateX/Y are applied *after* scale() in the transform chain
+    // (`translate(-50%,-50%) translate(tx,ty) scale(s)`), so a change to
+    // them already maps 1:1 to screen pixels. Dividing by `scale` here used
+    // to double-compensate for that, so panning matched the pointer only at
+    // scale 1 and got amplified when zoomed out (small scale → large
+    // division) or dampened when zoomed in.
+    translateX += event.clientX - lastX;
+    translateY += event.clientY - lastY;
     lastX = event.clientX;
     lastY = event.clientY;
     applyTransform();

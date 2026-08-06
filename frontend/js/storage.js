@@ -1,6 +1,11 @@
 const DRAFT_KEY = "family-tree:draft";
 const SAVED_KEY = "family-tree:saved-trees"; // { [name]: TreeData }
 
+// Note: the two bundled sample trees ("Пример: японцы" / "Пример: англичане")
+// are *not* stored here — they're fetched from the backend on demand and
+// shown as virtual, undeletable entries at the bottom of the "Мои деревья"
+// dropdown (see SAMPLE_TREES in app.js). Nothing to seed/persist for them.
+
 export function loadDraft() {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);

@@ -15,8 +15,8 @@ async function parseErrorDetail(response) {
   }
 }
 
-export async function fetchSample() {
-  const res = await fetch(`${API_BASE}/api/sample`);
+export async function fetchSample(variant = "jp") {
+  const res = await fetch(`${API_BASE}/api/sample?variant=${encodeURIComponent(variant)}`);
   if (!res.ok) throw new Error(await parseErrorDetail(res));
   return res.json();
 }

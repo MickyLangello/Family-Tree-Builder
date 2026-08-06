@@ -1,10 +1,26 @@
-import { state, subscribe, setData, validate } from "./model.js";
+import { state, subscribe, setData, validate, clearAll } from "./model.js";
 import { formatTreeJson } from "./format.js";
 import { initJsonEditor, refreshJsonEditorLayout } from "./editor-json.js";
 import { initConstructor } from "./editor-constructor.js";
 import { initCanvas } from "./canvas.js";
 import { fetchSample } from "./api.js";
 import { loadDraft, saveDraft, listSavedTrees, saveTreeAs, deleteSavedTree } from "./storage.js";
+
+/**
+ * The two bundled sample trees. They're never written to localStorage —
+ * `refreshSavedTreesSelect()` appends them as virtual options pinned to the
+ * bottom of "Мои деревья" every time it rebuilds the list, and they're
+ * fetched from the backend on demand when picked. `value` is prefixed so it
+ * can never collide with a real saved-tree name.
+ */
+const SAMPLE_TREES = [
+  { variant: "jp", value: "__sample:jp", label: "Пример: японцы" },
+  { variant: "en", value: "__sample:en", label: "Пример: англичане" },
+];
+
+function sampleByValue(value) {
+  return SAMPLE_TREES.find((s) => s.value === value) || null;
+}
 
 function wireTabs() {
   const tabs = document.querySelectorAll(".tab");
@@ -22,28 +38,32 @@ function wireTabs() {
   });
 }
 
+/** Rebuilds "Мои деревья": saved trees (A–Z) first, then the two bundled
+ * samples pinned at the bottom, always in the same order and never sorted
+ * in among the user's own trees. */
 function refreshSavedTreesSelect() {
   const select = document.getElementById("saved-trees");
   const current = select.value;
   const trees = listSavedTrees();
-  select.innerHTML = '<option value="">Выберите сохранённое</option>';
+  select.innerHTML = '<option value="">Выберите дерево</option>';
   Object.keys(trees)
     .sort((a, b) => a.localeCompare(b, "ru"))
     .forEach((name) => select.appendChild(new Option(name, name)));
-  if (trees[current]) select.value = current;
+  SAMPLE_TREES.forEach(({ value, label }) => select.appendChild(new Option(label, value)));
+  if ([...select.options].some((o) => o.value === current)) select.value = current;
+  updateDeleteButtonState();
+}
+
+/** Bundled samples can't be deleted, so grey out "Удалить" while one is selected. */
+function updateDeleteButtonState() {
+  const value = document.getElementById("saved-trees").value;
+  document.getElementById("delete-tree-btn").disabled = !value || Boolean(sampleByValue(value));
 }
 
 function wireStoragePanel() {
   refreshSavedTreesSelect();
 
-  document.getElementById("load-sample-btn").addEventListener("click", async () => {
-    try {
-      const sample = await fetchSample();
-      setData(sample);
-    } catch (err) {
-      alert(`Не удалось загрузить пример: ${err.message}`);
-    }
-  });
+  document.getElementById("saved-trees").addEventListener("change", updateDeleteButtonState);
 
   document.getElementById("save-tree-btn").addEventListener("click", () => {
     const input = document.getElementById("save-name");
@@ -52,24 +72,37 @@ function wireStoragePanel() {
       alert("Введите название для сохранения.");
       return;
     }
+    if (SAMPLE_TREES.some((s) => s.label === name)) {
+      alert("Это название зарезервировано под встроенный пример, выберите другое.");
+      return;
+    }
     saveTreeAs(name, state.data);
     input.value = "";
     refreshSavedTreesSelect();
     document.getElementById("saved-trees").value = name;
   });
 
-  document.getElementById("load-tree-btn").addEventListener("click", () => {
-    const name = document.getElementById("saved-trees").value;
-    if (!name) return;
+  document.getElementById("load-tree-btn").addEventListener("click", async () => {
+    const value = document.getElementById("saved-trees").value;
+    if (!value) return;
+    const sample = sampleByValue(value);
+    if (sample) {
+      try {
+        setData(await fetchSample(sample.variant));
+      } catch (err) {
+        alert(`Не удалось загрузить пример: ${err.message}`);
+      }
+      return;
+    }
     const trees = listSavedTrees();
-    if (trees[name]) setData(trees[name]);
+    if (trees[value]) setData(trees[value]);
   });
 
   document.getElementById("delete-tree-btn").addEventListener("click", () => {
-    const name = document.getElementById("saved-trees").value;
-    if (!name) return;
-    if (confirm(`Удалить сохранённое дерево «${name}»?`)) {
-      deleteSavedTree(name);
+    const value = document.getElementById("saved-trees").value;
+    if (!value || sampleByValue(value)) return; // button is disabled for samples anyway
+    if (confirm(`Удалить сохранённое дерево «${value}»?`)) {
+      deleteSavedTree(value);
       refreshSavedTreesSelect();
     }
   });
@@ -105,6 +138,24 @@ function wireStoragePanel() {
   });
 }
 
+function wireClearAll() {
+  document.getElementById("clear-all-btn").addEventListener("click", () => {
+    if (
+      confirm(
+        "Очистить всё текущее дерево (людей и семьи)? Сохранённые деревья в «Мои деревья» это не затронет.",
+      )
+    ) {
+      clearAll();
+    }
+  });
+}
+
+/**
+ * On a brand-new visit (no draft yet) loads the "jp" sample so people never
+ * land on an empty canvas. Once there's a draft (this visit or a later one),
+ * that draft always wins — the samples stay reachable from "Мои деревья"
+ * but no longer overwrite the person's own in-progress tree.
+ */
 async function bootstrapInitialData() {
   const draft = loadDraft();
   if (draft && validate(draft).length === 0) {
@@ -112,7 +163,7 @@ async function bootstrapInitialData() {
     return;
   }
   try {
-    setData(await fetchSample());
+    setData(await fetchSample("jp"));
   } catch {
     // Backend not reachable yet: start from an empty tree rather than blocking the UI.
   }
@@ -124,6 +175,7 @@ async function main() {
   initConstructor();
   initCanvas();
   wireStoragePanel();
+  wireClearAll();
 
   subscribe((data) => saveDraft(data));
 

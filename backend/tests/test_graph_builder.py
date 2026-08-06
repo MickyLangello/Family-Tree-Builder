@@ -10,7 +10,7 @@ from app.graph_builder import build_graph, get_display_name, render_tree
 from app.main import app
 from app.models import TreeData
 
-SAMPLE_PATH = Path(__file__).resolve().parent.parent.parent / "frontend" / "sample-data.json"
+SAMPLE_PATH = Path(__file__).resolve().parent.parent.parent / "frontend" / "sample-data-en.json"
 
 
 @pytest.fixture()
@@ -19,16 +19,16 @@ def sample_data() -> dict:
 
 
 def test_display_name_strips_index_suffix():
-    assert get_display_name("Алекс Бойд-1") == "Алекс Бойд"
-    assert get_display_name("Адам") == "Адам"
+    assert get_display_name("Патрик Хилл-1") == "Патрик Хилл"
+    assert get_display_name("Джон") == "Джон"
 
 
 def test_build_graph_generations_start_at_one(sample_data):
     _, gen_map = build_graph(sample_data)
     assert min(gen_map.values()) == 1
     # Root couple should be generation 1
-    assert gen_map["Адам"] == 1
-    assert gen_map["Эва"] == 1
+    assert gen_map["Джон"] == 1
+    assert gen_map["Сара"] == 1
 
 
 def test_render_tree_svg_bytes(sample_data):

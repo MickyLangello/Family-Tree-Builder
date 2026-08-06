@@ -16,6 +16,15 @@ logger = logging.getLogger("family_tree")
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BACKEND_DIR.parent / "frontend"
 
+# Two bundled sample trees, offered as pinned, undeletable entries at the
+# bottom of the "Мои деревья" dropdown on the frontend ("Пример: японцы" /
+# "Пример: англичане"). "jp" is also what's loaded on a brand-new visit
+# (empty localStorage) so people never land on a blank canvas.
+SAMPLE_FILES = {
+    "jp": "sample-data-jp.json",
+    "en": "sample-data-en.json",
+}
+
 app = FastAPI(title="Family Tree Editor", version="1.0.0")
 
 # Same-origin in production (frontend is served by this app), kept open for
@@ -34,8 +43,11 @@ def health() -> dict:
 
 
 @app.get("/api/sample")
-def sample() -> dict:
-    sample_path = FRONTEND_DIR / "sample-data.json"
+def sample(variant: str = "jp") -> Response:
+    filename = SAMPLE_FILES.get(variant)
+    if filename is None:
+        raise HTTPException(status_code=404, detail=f"unknown sample variant: {variant!r}")
+    sample_path = FRONTEND_DIR / filename
     if not sample_path.exists():
         raise HTTPException(status_code=404, detail="sample data not found")
     return Response(content=sample_path.read_bytes(), media_type="application/json")
