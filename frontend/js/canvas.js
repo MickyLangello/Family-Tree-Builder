@@ -1,5 +1,6 @@
 import { state, subscribe, validate } from "./model.js?v=4";
 import { renderSvg } from "./api.js?v=4";
+import { t, onLangChange } from "./i18n.js?v=1";
 
 const MIN_SCALE = 0.2;
 const MAX_SCALE = 4;
@@ -163,7 +164,7 @@ const GENERATE_ICON =
 function setBusy(isBusy) {
   const btn = document.getElementById("generate-btn");
   btn.disabled = isBusy;
-  btn.innerHTML = isBusy ? "Строим..." : `${GENERATE_ICON} Перегенерировать`;
+  btn.innerHTML = isBusy ? t("app.generating") : `${GENERATE_ICON} ${t("app.generate")}`;
 }
 
 function setEmptyStateVisible(visible) {
@@ -312,4 +313,9 @@ export function initCanvas() {
   // clearing the tree, etc. all flow through model.js's setData/updateData,
   // which notifies this subscriber.
   subscribe(() => scheduleAutoGenerate());
+
+  // The generate button's label is (re)written by setBusy() as plain text,
+  // which replaces the static data-i18n span from index.html on first use —
+  // so a later language switch needs an explicit refresh here.
+  onLangChange(() => setBusy(document.getElementById("generate-btn").disabled));
 }

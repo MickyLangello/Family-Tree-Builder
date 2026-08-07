@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Родословная: редактор</title>
+<title data-i18n="app.title">Родословная: редактор</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -17,21 +17,22 @@
   <div class="app-header__title">
     <span class="spine-mark" aria-hidden="true"></span>
     <div>
-      <h1>Родословная</h1>
-      <p class="app-header__tagline">Редактор семейного древа</p>
+      <h1 data-i18n="app.title">Родословная</h1>
+      <p class="app-header__tagline" data-i18n="app.tagline">Редактор семейного древа</p>
     </div>
   </div>
 
   <div class="app-header__actions">
     <button class="btn btn--primary" id="generate-btn" type="button">
       <svg class="btn__icon" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M11 2 4 11h5l-1 7 7-9h-5l1-7Z" fill="currentColor"/></svg>
-      Перегенерировать
+      <span data-i18n="app.generate">Перегенерировать</span>
     </button>
     <div class="zoom-controls">
-      <button class="btn btn--icon" id="zoom-out-btn" type="button" aria-label="Уменьшить">−</button>
-      <button class="btn btn--icon" id="zoom-reset-btn" type="button" aria-label="Уместить на экран" title="Уместить дерево на экране">⤢</button>
-      <button class="btn btn--icon" id="zoom-in-btn" type="button" aria-label="Увеличить">+</button>
+      <button class="btn btn--icon" id="zoom-out-btn" type="button" data-i18n-aria-label="zoom.out" aria-label="Уменьшить">−</button>
+      <button class="btn btn--icon" id="zoom-reset-btn" type="button" data-i18n-aria-label="zoom.reset" data-i18n-title="zoom.reset.title" aria-label="Уместить на экран" title="Уместить дерево на экране">⤢</button>
+      <button class="btn btn--icon" id="zoom-in-btn" type="button" data-i18n-aria-label="zoom.in" aria-label="Увеличить">+</button>
     </div>
+    <button class="btn btn--icon btn--lang" id="lang-switch-btn" type="button" title="Switch to English">EN</button>
   </div>
 </header>
 
@@ -40,9 +41,9 @@
   <!-- ───────────────────────── LEFT: EDITOR ───────────────────────── -->
   <aside class="editor-panel">
 
-    <nav class="tabs" role="tablist" aria-label="Режим редактирования">
-      <button class="tab is-active" data-mode="constructor" role="tab" aria-selected="true">Конструктор</button>
-      <button class="tab" data-mode="json" role="tab" aria-selected="false">JSON</button>
+    <nav class="tabs" role="tablist" data-i18n-aria-label="tabs.aria" aria-label="Режим редактирования">
+      <button class="tab is-active" data-mode="constructor" role="tab" aria-selected="true" data-i18n="tabs.constructor">Конструктор</button>
+      <button class="tab" data-mode="json" role="tab" aria-selected="false" data-i18n="tabs.json">JSON</button>
     </nav>
 
     <!-- Constructor mode -->
@@ -50,28 +51,28 @@
 
       <div class="editor-section">
         <div class="editor-section__head">
-          <h2>Люди</h2>
+          <h2 data-i18n="people.title">Люди</h2>
           <span class="count-badge" id="people-count">0</span>
         </div>
 
         <form id="person-form" class="inline-form">
-          <input type="text" id="person-name" placeholder="Имя человека" autocomplete="off" required />
-          <div class="gender-toggle" role="radiogroup" aria-label="Пол">
+          <input type="text" id="person-name" placeholder="Имя человека" data-i18n-placeholder="people.name.placeholder" autocomplete="off" required />
+          <div class="gender-toggle" role="radiogroup" data-i18n-aria-label="people.gender.aria" aria-label="Пол">
             <input type="radio" name="gender" id="gender-male" value="male" checked />
-            <label for="gender-male" class="chip chip--male">М</label>
+            <label for="gender-male" class="chip chip--male" data-i18n="people.gender.male">М</label>
             <input type="radio" name="gender" id="gender-female" value="female" />
-            <label for="gender-female" class="chip chip--female">Ж</label>
+            <label for="gender-female" class="chip chip--female" data-i18n="people.gender.female">Ж</label>
           </div>
-          <button type="submit" class="btn btn--accent">Добавить</button>
+          <button type="submit" class="btn btn--accent" data-i18n="people.add">Добавить</button>
         </form>
 
         <div class="people-groups">
           <div class="people-group">
-            <h3 class="people-group__title">Мужчины</h3>
+            <h3 class="people-group__title" data-i18n="people.group.male">Мужчины</h3>
             <div class="chip-wrap" id="people-list-male"></div>
           </div>
           <div class="people-group">
-            <h3 class="people-group__title">Женщины</h3>
+            <h3 class="people-group__title" data-i18n="people.group.female">Женщины</h3>
             <div class="chip-wrap" id="people-list-female"></div>
           </div>
         </div>
@@ -79,26 +80,26 @@
 
       <div class="editor-section">
         <div class="editor-section__head">
-          <h2>Семьи</h2>
+          <h2 data-i18n="families.title">Семьи</h2>
           <span class="count-badge" id="families-count">0</span>
         </div>
 
         <form id="family-form" class="stacked-form">
           <div class="field-row">
             <label>
-              <span class="field-row__label-text">Родитель 1</span>
+              <span class="field-row__label-text" data-i18n="families.parent1">Родитель 1</span>
               <select id="parent1"></select>
             </label>
             <label>
-              <span class="field-row__label-text">Родитель 2 <span class="hint">необязательно</span></span>
-              <select id="parent2"><option value="">Нет</option></select>
+              <span class="field-row__label-text"><span data-i18n="families.parent2">Родитель 2</span> <span class="hint" data-i18n="families.optional">необязательно</span></span>
+              <select id="parent2"><option value="" data-i18n="families.parent2.none">Нет</option></select>
             </label>
           </div>
           <fieldset class="children-picker">
-            <legend>Дети</legend>
+            <legend data-i18n="families.children">Дети</legend>
             <div id="children-checkboxes" class="checkbox-grid"></div>
           </fieldset>
-          <button type="submit" class="btn btn--accent">Добавить семью</button>
+          <button type="submit" class="btn btn--accent" data-i18n="families.add">Добавить семью</button>
         </form>
 
         <ul class="families-list" id="families-list"></ul>
@@ -109,10 +110,10 @@
     <section class="mode-panel" id="mode-json">
       <div class="editor-section editor-section--fill">
         <div class="editor-section__head">
-          <h2>JSON</h2>
+          <h2 data-i18n="json.title">JSON</h2>
           <div class="head-actions">
-            <span class="hint">families / males / females</span>
-            <button class="btn btn--ghost btn--small" id="format-json-btn" type="button">Форматировать</button>
+            <span class="hint" data-i18n="json.hint">families / males / females</span>
+            <button class="btn btn--ghost btn--small" id="format-json-btn" type="button" data-i18n="json.format">Форматировать</button>
           </div>
         </div>
         <textarea id="json-editor"></textarea>
@@ -123,25 +124,25 @@
     <!-- Persistence: sample / save / load / import / export -->
     <section class="storage-panel">
       <div class="editor-section__head">
-        <h2>Мои деревья</h2>
-        <button class="btn btn--ghost btn--danger btn--small" id="clear-all-btn" type="button">Очистить всё</button>
+        <h2 data-i18n="storage.title">Мои деревья</h2>
+        <button class="btn btn--ghost btn--danger btn--small" id="clear-all-btn" type="button" data-i18n="storage.clear_all">Очистить всё</button>
       </div>
       <div class="storage-group">
         <!-- Includes the two bundled samples ("Пример: японцы" / "Пример: англичане")
              as pinned entries at the bottom — see SAMPLE_TREES in app.js. -->
-        <select id="saved-trees"><option value="">Выберите дерево</option></select>
+        <select id="saved-trees"><option value="" data-i18n="storage.select_default">Выберите дерево</option></select>
         <div class="storage-row">
-          <button class="btn btn--ghost btn--danger" id="delete-tree-btn" type="button">Удалить</button>
+          <button class="btn btn--ghost btn--danger" id="delete-tree-btn" type="button" data-i18n="storage.delete">Удалить</button>
         </div>
       </div>
       <div class="storage-group">
         <div class="storage-row">
-          <input type="text" id="save-name" placeholder="Название для сохранения" autocomplete="off" />
-          <button class="btn btn--ghost" id="save-tree-btn" type="button">Сохранить как…</button>
+          <input type="text" id="save-name" placeholder="Название для сохранения" data-i18n-placeholder="storage.save_name.placeholder" autocomplete="off" />
+          <button class="btn btn--ghost" id="save-tree-btn" type="button" data-i18n="storage.save_as">Сохранить как…</button>
         </div>
       </div>
       <div class="storage-group">
-        <span class="hint">Экспорт</span>
+        <span class="hint" data-i18n="storage.export">Экспорт</span>
         <div class="storage-row">
           <select id="export-format">
             <option value="json">JSON</option>
@@ -149,11 +150,11 @@
             <option value="png">PNG</option>
             <option value="pdf">PDF</option>
           </select>
-          <button class="btn btn--ghost" id="export-btn" type="button">Скачать</button>
+          <button class="btn btn--ghost" id="export-btn" type="button" data-i18n="storage.download">Скачать</button>
         </div>
         <div class="storage-row">
           <label class="btn btn--ghost file-btn">
-            Импорт JSON
+            <span data-i18n="storage.import">Импорт JSON</span>
             <input type="file" id="import-json-input" accept="application/json" hidden />
           </label>
         </div>
@@ -168,7 +169,7 @@
 
     <div class="canvas-viewport" id="canvas-viewport">
       <div class="canvas-surface" id="canvas-surface"></div>
-      <p class="canvas-empty" id="canvas-empty">Добавьте людей и семьи — древо построится автоматически</p>
+      <p class="canvas-empty" id="canvas-empty" data-i18n="canvas.empty">Добавьте людей и семьи — древо построится автоматически</p>
     </div>
   </section>
 
@@ -176,6 +177,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
-<script type="module" src="js/app.js?v=4"></script>
+<script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>

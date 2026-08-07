@@ -11,6 +11,7 @@ import {
 } from "./model.js?v=4";
 import { showToast } from "./toast.js?v=4";
 import { focusOnName, focusOnFamily } from "./canvas.js?v=4";
+import { t, onLangChange } from "./i18n.js?v=1";
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -47,19 +48,15 @@ function personChip(name, gender) {
   chip.appendChild(el("span", "person-chip__name", base));
   if (tag) chip.appendChild(nameTagBadge(tag, gender));
 
-  chip.title = `Показать «${name}» на дереве`;
+  chip.title = t("person.show.title", { name });
   chip.addEventListener("click", () => focusOnName(name));
 
   const del = el("button", "icon-btn", "✕");
   del.type = "button";
-  del.title = `Удалить «${name}» (и его роль во всех семьях)`;
+  del.title = t("person.delete.title", { name });
   del.addEventListener("click", (event) => {
     event.stopPropagation(); // don't also trigger the chip's focus-on-click
-    if (
-      confirm(
-        `Удалить «${name}»? Это также уберёт его/её из всех семей, где он(а) указан(а).`,
-      )
-    ) {
+    if (confirm(t("person.delete.confirm", { name }))) {
       removePerson(name);
     }
   });
@@ -98,7 +95,7 @@ function renderFamilySelectors() {
   if (people.includes(currentP1)) parent1.value = currentP1;
 
   parent2.innerHTML = "";
-  parent2.appendChild(new Option("Нет", ""));
+  parent2.appendChild(new Option(t("families.parent2.none"), ""));
   for (const name of people) parent2.appendChild(new Option(name, name));
   if (people.includes(currentP2)) parent2.value = currentP2;
 
@@ -133,7 +130,7 @@ function renderFamiliesList() {
 
   families.forEach(([parents, children], index) => {
     const row = el("li", "family-row");
-    row.title = "Показать эту семью на дереве";
+    row.title = t("families.row.title");
     row.addEventListener("click", () => focusOnFamily(parents, index));
 
     const body = el("div", "family-row__body");
@@ -147,13 +144,13 @@ function renderFamiliesList() {
 
     const childrenLine = el("p", "family-row__children");
     if (children.length) appendNameList(childrenLine, children, ", ");
-    else childrenLine.textContent = "нет детей";
+    else childrenLine.textContent = t("families.no_children");
     body.appendChild(childrenLine);
     row.appendChild(body);
 
     const del = el("button", "icon-btn", "✕");
     del.type = "button";
-    del.title = "Удалить семью";
+    del.title = t("families.delete.title");
     del.addEventListener("click", (event) => {
       event.stopPropagation(); // don't also trigger the row's focus-on-click
       removeFamily(index);
@@ -179,7 +176,7 @@ function wirePersonForm() {
     const gender = form.querySelector('input[name="gender"]:checked').value;
     const { renamedFrom, renamedTo, added } = addPersonDedup(name, gender);
     if (renamedFrom) {
-      showToast(`«${renamedFrom}» уже есть → стал «${renamedTo}», новый добавлен как «${added}».`);
+      showToast(t("toast.renamed", { from: renamedFrom, to: renamedTo, added }));
     }
     nameInput.value = "";
     nameInput.focus();
@@ -197,7 +194,7 @@ function wireFamilyForm() {
     );
 
     if (!p1) {
-      alert("Нужен хотя бы один родитель.");
+      alert(t("families.need_parent"));
       return;
     }
     const parents = p2 ? [p1, p2] : [p1];
@@ -212,4 +209,5 @@ export function initConstructor() {
   wireFamilyForm();
   renderAll();
   subscribe(() => renderAll());
+  onLangChange(() => renderAll()); // re-render dynamic text (e.g. "no children", "None") in the new language
 }

@@ -5,17 +5,19 @@ import { initConstructor } from "./editor-constructor.js?v=4";
 import { initCanvas, getRenderedSvg, getLastSeed } from "./canvas.js?v=4";
 import { fetchSample, renderPdfBlob } from "./api.js?v=4";
 import { loadDraft, saveDraft, listSavedTrees, saveTreeAs, deleteSavedTree } from "./storage.js?v=4";
+import { t, initI18n, getLang, onLangChange } from "./i18n.js?v=1";
 
 /**
  * The two bundled sample trees. They're never written to localStorage —
  * `refreshSavedTreesSelect()` appends them as virtual options pinned to the
  * bottom of "Мои деревья" every time it rebuilds the list, and they're
  * fetched from the backend on demand when picked. `value` is prefixed so it
- * can never collide with a real saved-tree name.
+ * can never collide with a real saved-tree name. Labels are resolved live
+ * via t() (not stored) so they follow the current language.
  */
 const SAMPLE_TREES = [
-  { variant: "jp", value: "__sample:jp", label: "Пример: японцы" },
-  { variant: "en", value: "__sample:en", label: "Пример: англичане" },
+  { variant: "jp", value: "__sample:jp", get label() { return t("sample.jp"); } },
+  { variant: "en", value: "__sample:en", get label() { return t("sample.en"); } },
 ];
 
 function sampleByValue(value) {
@@ -55,10 +57,10 @@ function svgTextToPngBlob(svgText, scaleFactor = 2) {
       ctx.drawImage(image, 0, 0, canvasEl.width, canvasEl.height);
       canvasEl.toBlob((blob) => {
         if (blob) resolve(blob);
-        else reject(new Error("Не удалось создать PNG"));
+        else reject(new Error(t("export.png_failed")));
       }, "image/png");
     };
-    image.onerror = () => reject(new Error("Не удалось преобразовать дерево в PNG"));
+    image.onerror = () => reject(new Error(t("export.svg_to_png_failed")));
     image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}`;
   });
 }
@@ -102,9 +104,9 @@ function refreshSavedTreesSelect() {
   const select = document.getElementById("saved-trees");
   const current = select.value;
   const trees = listSavedTrees();
-  select.innerHTML = '<option value="">Выберите дерево</option>';
+  select.innerHTML = `<option value="">${t("storage.select_default")}</option>`;
   Object.keys(trees)
-    .sort((a, b) => a.localeCompare(b, "ru"))
+    .sort((a, b) => a.localeCompare(b, getLang()))
     .forEach((name) => select.appendChild(new Option(name, name)));
   SAMPLE_TREES.forEach(({ value, label }) => select.appendChild(new Option(label, value)));
   if ([...select.options].some((o) => o.value === current)) select.value = current;
@@ -131,7 +133,7 @@ async function loadSelectedTree() {
     try {
       setData(await fetchSample(sample.variant));
     } catch (err) {
-      alert(`Не удалось загрузить пример: ${err.message}`);
+      alert(t("sample.load_failed", { message: err.message }));
     }
     return;
   }
@@ -151,11 +153,11 @@ function wireStoragePanel() {
     const input = document.getElementById("save-name");
     const name = input.value.trim();
     if (!name) {
-      alert("Введите название для сохранения.");
+      alert(t("storage.save_name.empty"));
       return;
     }
     if (SAMPLE_TREES.some((s) => s.label === name)) {
-      alert("Это название зарезервировано под встроенный пример, выберите другое.");
+      alert(t("storage.name_reserved"));
       return;
     }
     saveTreeAs(name, state.data);
@@ -167,7 +169,7 @@ function wireStoragePanel() {
   document.getElementById("delete-tree-btn").addEventListener("click", () => {
     const value = document.getElementById("saved-trees").value;
     if (!value || sampleByValue(value)) return; // button is disabled for samples anyway
-    if (confirm(`Удалить сохранённое дерево «${value}»?`)) {
+    if (confirm(t("storage.delete_confirm", { name: value }))) {
       deleteSavedTree(value);
       refreshSavedTreesSelect();
     }
@@ -190,7 +192,7 @@ function wireStoragePanel() {
 
     const svg = getRenderedSvg();
     if (!svg) {
-      alert("Сначала дождитесь построения дерева.");
+      alert(t("export.wait_render"));
       return;
     }
 
@@ -199,7 +201,7 @@ function wireStoragePanel() {
       return;
     }
     if (format === "png") {
-      withBusyButton(button, "Готовим PNG…", async () => {
+      withBusyButton(button, t("export.preparing_png"), async () => {
         downloadBlob(await svgTextToPngBlob(svg), "family-tree.png");
       });
       return;
@@ -208,7 +210,7 @@ function wireStoragePanel() {
       // Reuses the seed of the currently-displayed layout so the PDF
       // matches what's on screen instead of the backend rolling a fresh
       // random one.
-      withBusyButton(button, "Готовим PDF…", async () => {
+      withBusyButton(button, t("export.preparing_pdf"), async () => {
         downloadBlob(await renderPdfBlob(state.data, getLastSeed()), "family-tree.pdf");
       });
     }
@@ -223,23 +225,19 @@ function wireStoragePanel() {
       const parsed = JSON.parse(text);
       const problems = validate(parsed);
       if (problems.length) {
-        alert(`Файл содержит ошибки:\n${problems.join("\n")}`);
+        alert(t("import.file_errors", { problems: problems.join("\n") }));
         return;
       }
       setData(parsed);
     } catch (err) {
-      alert(`Не удалось прочитать файл: ${err.message}`);
+      alert(t("import.read_failed", { message: err.message }));
     }
   });
 }
 
 function wireClearAll() {
   document.getElementById("clear-all-btn").addEventListener("click", () => {
-    if (
-      confirm(
-        "Очистить всё текущее дерево (людей и семьи)? Сохранённые деревья в «Мои деревья» это не затронет.",
-      )
-    ) {
+    if (confirm(t("clear_all.confirm"))) {
       clearAll();
     }
   });
@@ -265,12 +263,18 @@ async function bootstrapInitialData() {
 }
 
 async function main() {
+  initI18n(); // resolve/apply language before anything renders labels
   wireTabs();
   initJsonEditor();
   initConstructor();
   initCanvas();
   wireStoragePanel();
   wireClearAll();
+
+  // "Мои деревья" mixes static (data-i18n) and dynamic (sample labels,
+  // "Выберите дерево" placeholder rebuilt in JS) text, so it needs an
+  // explicit refresh on language switch on top of the generic DOM pass.
+  onLangChange(() => refreshSavedTreesSelect());
 
   subscribe((data) => saveDraft(data));
 

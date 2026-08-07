@@ -597,6 +597,13 @@ input[type="text"]:focus, select:focus, textarea:focus {
 }
 .btn--icon:hover { border-color: var(--brass-dim); color: var(--brass); }
 
+.btn--lang {
+  width: auto;
+  padding: 6px 10px;
+  font: 600 11px/1 var(--font-mono, monospace);
+  letter-spacing: 0.03em;
+}
+
 .btn__icon { display: block; flex-shrink: 0; }
 
 .btn--small { padding: 4px 9px; font-size: 11px; }

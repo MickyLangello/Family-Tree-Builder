@@ -35,7 +35,8 @@
 **Инфраструктура**
 - Docker (Python-образ + системный `graphviz`)
 - GitHub Actions: линт и тесты на каждый push/PR (не генерация графа, см.
-  раздел «Почему так» ниже)
+  раздел «Почему так» ниже), плюс сборка/пуш Docker-образа в GHCR и вызов
+  deploy hook при пуше в `main` (см. «Публичный хостинг и CI/CD»)
 
 ## Архитектура
 
@@ -126,6 +127,43 @@ pip install -r backend/requirements-dev.txt
 pytest
 ruff check backend
 ```
+
+## Публичный хостинг и CI/CD (`.github/workflows/ci.yml`)
+
+Это не статический сайт — нужен Python-бэкенд с системным `graphviz`,
+поэтому **GitHub Pages для самого приложения не подходит** (Pages отдаёт
+только статику). Вместо этого: GitHub Actions отвечает за тесты, сборку
+Docker-образа и пуш в GitHub Container Registry (GHCR), а раздачу трафика
+берёт на себя бесплатный Docker-хостинг (Render/Fly.io/Railway) — Actions
+лишь дёргает его deploy hook после успешной сборки. Три джобы в одном
+workflow:
+
+1. **test** — на каждый push и PR: `ruff check` + `pytest`.
+2. **docker** — только при пуше в `main` и после успешных тестов: собирает
+   образ по `backend/Dockerfile` и пушит в `ghcr.io/<owner>/<repo>` с
+   тегами `latest` и `<commit-sha>`.
+3. **deploy** — дёргает `DEPLOY_HOOK_URL` (см. ниже), чтобы хостинг
+   перекачал свежий образ. Если секрет не задан — шаг просто пропускается
+   (не роняет workflow), это удобно, пока хостинг ещё не подключён.
+
+### Как активировать (Render, бесплатный тариф — можно заменить на Fly.io/Railway)
+
+1. Запушьте репозиторий в **публичный** GitHub-репозиторий (тесты и сборка
+   образа заработают сразу, деплой — после шага 5).
+2. Первый пуш в `main` соберёт и запушит образ в GHCR. Зайдите в
+   `github.com/<owner>?tab=packages`, откройте пакет `<repo>` →
+   **Package settings → Change visibility → Public** (иначе хостинг не
+   сможет анонимно скачать образ).
+3. Зарегистрируйтесь на [render.com](https://render.com), **New → Web
+   Service → Deploy an existing image**, укажите
+   `ghcr.io/<owner>/<repo>:latest`, порт `8000`.
+4. В настройках сервиса на Render откройте **Settings → Deploy Hook**,
+   скопируйте URL.
+5. В GitHub-репозитории: **Settings → Secrets and variables → Actions →
+   New repository secret**, имя `DEPLOY_HOOK_URL`, значение — URL из шага 4.
+6. Готово: следующий пуш в `main` прогонит тесты → соберёт и запушит новый
+   образ → дёрнет Render, и он перекатит деплой. Приложение будет доступно
+   всем по публичному URL, который выдаст Render.
 
 ## Данные пользователя
 

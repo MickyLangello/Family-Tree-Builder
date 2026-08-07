@@ -1,3 +1,5 @@
+import { t } from "./i18n.js?v=1";
+
 function emptyData() {
   return { families: [], males: [], females: [] };
 }
@@ -52,37 +54,37 @@ export function genderOf(name, data = state.data) {
 export function validate(data) {
   const problems = [];
 
-  if (!data || typeof data !== "object") return ["Данные должны быть JSON-объектом"];
+  if (!data || typeof data !== "object") return [t("validate.not_object")];
   const { families, males, females } = data;
 
-  if (!Array.isArray(families)) problems.push("families должен быть массивом");
-  if (!Array.isArray(males)) problems.push("males должен быть массивом строк");
-  if (!Array.isArray(females)) problems.push("females должен быть массивом строк");
+  if (!Array.isArray(families)) problems.push(t("validate.families_array"));
+  if (!Array.isArray(males)) problems.push(t("validate.males_array"));
+  if (!Array.isArray(females)) problems.push(t("validate.females_array"));
   if (problems.length) return problems;
 
   const maleSet = new Set(males);
   const femaleSet = new Set(females);
   const overlap = males.filter((m) => femaleSet.has(m));
-  if (overlap.length) problems.push(`Есть и в males, и в females: ${overlap.join(", ")}`);
+  if (overlap.length) problems.push(t("validate.overlap", { names: overlap.join(", ") }));
 
   const known = new Set([...males, ...females]);
   const referenced = new Set();
 
   families.forEach((entry, i) => {
     if (!Array.isArray(entry) || entry.length !== 2) {
-      problems.push(`families[${i}]: ожидается пара [parents, children]`);
+      problems.push(t("validate.pair", { i }));
       return;
     }
     const [parents, children] = entry;
     if (!Array.isArray(parents) || parents.length < 1 || parents.length > 2) {
-      problems.push(`families[${i}]: parents должен содержать 1 или 2 имени`);
+      problems.push(t("validate.parents_count", { i }));
     } else if (new Set(parents).size !== parents.length) {
-      problems.push(`families[${i}]: повторяющееся имя родителя`);
+      problems.push(t("validate.parents_dup", { i }));
     } else {
       parents.forEach((p) => referenced.add(p));
     }
     if (!Array.isArray(children)) {
-      problems.push(`families[${i}]: children должен быть массивом`);
+      problems.push(t("validate.children_array", { i }));
     } else {
       children.forEach((c) => referenced.add(c));
     }
@@ -90,7 +92,7 @@ export function validate(data) {
 
   const unknown = [...referenced].filter((n) => !known.has(n));
   if (unknown.length) {
-    problems.push(`Имена встречаются в families, но не в males/females: ${unknown.join(", ")}`);
+    problems.push(t("validate.unknown_names", { names: unknown.join(", ") }));
   }
 
   return problems;
