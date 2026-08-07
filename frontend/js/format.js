@@ -1,18 +1,6 @@
 /**
- * Pretty-prints a TreeData object in a compact, hand-editable style instead
- * of the default `JSON.stringify(data, null, 2)` output, which puts every
- * single array element on its own line and turns a ~60-person tree into a
- * very tall wall of text.
- *
- * Layout:
- *   - families: one block per family, e.g.
- *       [
- *         ["Parent1", "Parent2"],
- *         ["Child1", "Child2"]
- *       ]
- *     parents on one line; children wrapped `itemsPerLine` per line (only
- *     wraps onto multiple lines once there are more than that many).
- *   - males / females: `itemsPerLine` quoted names per line.
+ * Компактное форматирование TreeData вместо JSON.stringify(data, null, 2),
+ * который растягивает дерево в длинную стену текста.
  */
 const INDENT = "  ";
 
@@ -30,9 +18,8 @@ function formatArrayBody(items, itemsPerLine, stringifyItem) {
   return rows.join(",\n");
 }
 
-/** Renders a name array inline (`["A", "B"]`) if it fits within
- * `itemsPerLine`, otherwise wraps it onto its own indented multi-line
- * block, `itemsPerLine` names per row. */
+/** Рендерит массив имён в одну строку, если помещается в itemsPerLine,
+ * иначе переносит по itemsPerLine на строку. */
 function formatNameArray(names, itemsPerLine, indent) {
   if (names.length <= itemsPerLine) {
     return `[${names.map(quote).join(", ")}]`;
@@ -45,10 +32,7 @@ function formatNameArray(names, itemsPerLine, indent) {
   return `[\n${rows.join(",\n")}\n${indent}]`;
 }
 
-/** One family as a 3-line block: `[`, parents, children, `]` — instead of
- * cramming the whole `[[parents],[children]]` pair onto a single line,
- * which (like the old males/females formatting) got unreadable once
- * several families were squeezed side by side. */
+/** Одна семья тремя строками: `[`, родители, дети, `]`. */
 function formatFamilyEntry([parents, children], indent) {
   const innerIndent = indent + INDENT;
   const parentsStr = formatNameArray(parents, 2, innerIndent);

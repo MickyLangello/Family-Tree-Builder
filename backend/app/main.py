@@ -16,10 +16,6 @@ logger = logging.getLogger("family_tree")
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BACKEND_DIR.parent / "frontend"
 
-# Two bundled sample trees, offered as pinned, undeletable entries at the
-# bottom of the "Мои деревья" dropdown on the frontend ("Пример: японцы" /
-# "Пример: англичане"). "jp" is also what's loaded on a brand-new visit
-# (empty localStorage) so people never land on a blank canvas.
 SAMPLE_FILES = {
     "jp": "sample-data-jp.json",
     "en": "sample-data-en.json",
@@ -27,8 +23,6 @@ SAMPLE_FILES = {
 
 app = FastAPI(title="Family Tree Editor", version="1.0.0")
 
-# Same-origin in production (frontend is served by this app), kept open for
-# local frontend-only dev servers (e.g. `python -m http.server`) hitting the API.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -56,7 +50,7 @@ def sample(variant: str = "jp") -> Response:
 def _render(payload: RenderRequest, fmt: str) -> bytes:
     try:
         return render_tree(payload.data.model_dump(), fmt=fmt, seed=payload.seed)  # type: ignore[arg-type]
-    except Exception as exc:  # graphviz raised at pipe() time (e.g. bad name/edge)
+    except Exception as exc:
         logger.exception("graph render failed")
         raise HTTPException(status_code=422, detail=f"render failed: {exc}") from exc
 
@@ -77,6 +71,5 @@ def render_pdf(payload: RenderRequest) -> Response:
     )
 
 
-# Serve the editor UI. Mounted last so it never shadows the /api/* routes above.
 if FRONTEND_DIR.exists():
     app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

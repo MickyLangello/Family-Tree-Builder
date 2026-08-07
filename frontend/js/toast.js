@@ -1,7 +1,6 @@
 /**
- * Minimal non-blocking notifications, for informational messages that
- * shouldn't halt the user the way alert() does (e.g. "renamed on collision").
- * Errors that need explicit acknowledgement still use alert()/confirm().
+ * Ненавязчивые всплывающие уведомления (в отличие от alert()/confirm(),
+ * не блокируют пользователя).
  */
 let stack = null;
 

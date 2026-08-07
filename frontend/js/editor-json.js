@@ -53,15 +53,11 @@ export function initJsonEditor() {
   cm.on("change", () => {
     if (applyingExternalChange) return;
     clearTimeout(debounceTimer);
-    // Short debounce (not 0) so the editor doesn't try to parse/apply on
-    // every keystroke — e.g. mid-typing a number or a not-yet-closed
-    // quote/bracket, which would just flash an error. Still short enough
-    // that the constructor panel + canvas feel like they update live.
     debounceTimer = setTimeout(tryApplyEditorText, 200);
   });
 
   subscribe((data, origin) => {
-    if (origin === "json") return; // this editor caused the change, don't clobber cursor
+    if (origin === "json") return;
     applyingExternalChange = true;
     cm.setValue(formatTreeJson(data));
     applyingExternalChange = false;
@@ -91,6 +87,5 @@ export function initJsonEditor() {
 }
 
 export function refreshJsonEditorLayout() {
-  // CodeMirror measures itself lazily; call after its panel becomes visible.
   if (cm) cm.refresh();
 }

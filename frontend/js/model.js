@@ -4,12 +4,6 @@ function emptyData() {
   return { families: [], males: [], females: [] };
 }
 
-/**
- * Single source of truth for the tree being edited. Both editors
- * (constructor + JSON) read from and write to this store; whichever one
- * isn't currently focused re-renders itself from `state.data` whenever it
- * changes elsewhere.
- */
 export const state = {
   data: emptyData(),
   listeners: new Set(),
@@ -24,13 +18,13 @@ function notify(origin) {
   for (const fn of state.listeners) fn(state.data, origin);
 }
 
-/** Replace the whole dataset (e.g. after loading JSON/sample/saved tree). */
+/** Полностью заменяет данные (загрузка JSON/примера/сохранённого дерева). */
 export function setData(data, origin = null) {
   state.data = data;
   notify(origin);
 }
 
-/** Mutate in place via `fn(draft)`, then notify. */
+/** Мутирует данные через fn(draft) и уведомляет подписчиков. */
 export function updateData(fn, origin = null) {
   fn(state.data);
   notify(origin);
@@ -46,11 +40,7 @@ export function genderOf(name, data = state.data) {
   return null;
 }
 
-/**
- * Mirrors the Pydantic validation in backend/app/models.py so the person
- * gets instant feedback in the JSON editor instead of waiting on a 422.
- * Returns a list of human-readable problem strings (empty = valid).
- */
+/** Дублирует Pydantic-валидацию бэкенда для мгновенной обратной связи в редакторе. */
 export function validate(data) {
   const problems = [];
 
@@ -119,7 +109,7 @@ export function removePerson(name) {
   }, "constructor");
 }
 
-/** Rename a person everywhere they're referenced (people lists + family roles). */
+/** Переименовывает человека везде, где он упомянут. */
 export function renamePerson(oldName, newName) {
   updateData((d) => {
     d.males = d.males.map((n) => (n === oldName ? newName : n));
@@ -135,11 +125,7 @@ function escapeRegExp(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/**
- * Finds the next `count` free "-N" disambiguation tags for `baseName`,
- * skipping any already used by unrelated homonyms (e.g. if "-1" is taken,
- * the next pair returned is [2, 3], not [1, 2]).
- */
+/** Находит count свободных "-N" тегов для baseName, пропуская занятые. */
 function nextFreeTags(baseName, people, count) {
   const suffix = new RegExp(`^${escapeRegExp(baseName)}-(\\d+)$`);
   const used = new Set();
@@ -154,13 +140,8 @@ function nextFreeTags(baseName, people, count) {
   return tags;
 }
 
-/**
- * Adds a person, resolving an exact-name collision by tagging both
- * homonyms instead of blocking (e.g. "Роза Бойд" -> existing one becomes
- * "Роза Бойд-1", the new one is added as "Роза Бойд-2"). Mirrors the "-N"
- * convention that get_display_name() on the backend already strips when
- * rendering. Returns what happened so the UI can inform the person.
- */
+/** Добавляет человека; при совпадении имени тегирует оба омонима "-N"
+ * вместо блокировки. Возвращает результат для уведомления в UI. */
 export function addPersonDedup(name, gender) {
   const people = allPeople();
   if (!people.includes(name)) {
@@ -187,19 +168,14 @@ export function removeFamily(index) {
   }, "constructor");
 }
 
-/** Wipe the current tree back to empty (used by the "Очистить всё" button). */
+/** Полностью очищает текущее дерево. */
 export function clearAll() {
   setData(emptyData(), "constructor");
 }
 
 const NAME_TAG_RE = /^(.*)-(\d+)$/;
 
-/**
- * Splits "Роза Бойд-2" into { base: "Роза Бойд", tag: "2" } (tag is null
- * when untagged) so the UI can show the "-N" as a small badge instead of
- * plain text. Mirrors get_display_name() on the backend, which strips the
- * same suffix when rendering the tree.
- */
+/** Разбивает "Роза Бойд-2" на { base, tag } для отрисовки "-N" отдельным значком. */
 export function splitNameTag(name) {
   const match = NAME_TAG_RE.exec(name);
   return match ? { base: match[1], tag: match[2] } : { base: name, tag: null };

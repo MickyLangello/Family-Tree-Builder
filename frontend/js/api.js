@@ -1,10 +1,9 @@
-const API_BASE = ""; // same-origin: backend serves this frontend
+const API_BASE = "";
 
 async function parseErrorDetail(response) {
   try {
     const body = await response.json();
     if (Array.isArray(body.detail)) {
-      // FastAPI/pydantic validation error list
       return body.detail
         .map((d) => `${(d.loc || []).join(".")}: ${d.msg}`)
         .join("\n");

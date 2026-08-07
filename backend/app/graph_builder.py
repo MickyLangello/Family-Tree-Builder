@@ -1,11 +1,4 @@
-"""Family-tree graph construction.
-
-Refactored from the original ``neato.py`` script: the generation-stabilizing
-BFS, the colour scheme, and the union-node connection logic are unchanged,
-but the function now takes an in-memory dict (matching ``models.TreeData``)
-instead of reading ``data.json`` from disk, and renders to bytes instead of
-writing a file, so it can be called once per HTTP request.
-"""
+"""Построение графа семейного древа (портировано из neato.py)."""
 from __future__ import annotations
 
 import re
@@ -33,13 +26,13 @@ _INDEX_SUFFIX = re.compile(r"-\d+$")
 
 
 def get_display_name(name: str) -> str:
-    """Strip a trailing '-N' disambiguation index (e.g. 'Alex-1' -> 'Alex')."""
+    """Убирает суффикс '-N' у омонимов (например 'Alex-1' -> 'Alex')."""
     return _INDEX_SUFFIX.sub("", name)
 
 
 def _compute_generations(all_people: Set[str], families: List[List[List[str]]]) -> Dict[str, int]:
-    """BFS over a relative-distance graph so every connected branch lines up
-    on the same generation axis, then shift so the eldest ancestor is gen 1.
+    """BFS по графу относительных смещений: все связанные ветви выравниваются
+    по одной оси поколений, затем сдвигаются так, чтобы старший предок был поколением 1.
     """
     adjacency: Dict[str, Dict[str, int]] = {person: {} for person in all_people}
 
@@ -81,8 +74,6 @@ def build_graph(
     males: Set[str] = set(data["males"])
     females: Set[str] = set(data["females"])
     all_people: Set[str] = males | females
-    # Names referenced only inside `families` (not listed as male/female)
-    # still get drawn, just with a neutral border, rather than crashing.
     for parents, children in families:
         all_people.update(parents)
         all_people.update(children)
@@ -99,13 +90,6 @@ def build_graph(
         fontname="Arial",
     )
     if seed is not None:
-        # `start=random<N>` reseeds neato's initial node placement; without it
-        # neato's default initial layout is a deterministic function of the
-        # input graph, so re-rendering identical data always produced the
-        # identical picture. Passing a fresh seed per request restores the
-        # "different layout each time" behaviour the old script had, and
-        # lets the person nudge a crooked layout into a different one via
-        # "Перегенерировать" without touching their data.
         g.attr(start=f"random{seed}")
 
     for name in all_people:
@@ -163,6 +147,6 @@ def build_graph(
 def render_tree(
     data: Dict[str, Any], fmt: RenderFormat = "svg", seed: Optional[int] = None
 ) -> bytes:
-    """Build the graph and render it to bytes in the given format."""
+    """Строит граф и рендерит его в байты нужного формата."""
     graph, _ = build_graph(data, seed=seed)
     return graph.pipe(format=fmt)

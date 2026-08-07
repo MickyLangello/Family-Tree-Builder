@@ -1,18 +1,12 @@
 /**
- * Minimal i18n layer: no build step, no external library.
+ * Минимальный i18n-слой без сборщика и внешних библиотек.
  *
- * Language resolution order (highest priority first):
- *   1. Explicit user choice, persisted in localStorage (same storage the
- *      app already uses for trees, see storage.js) — so once picked, it's
- *      never re-detected from the browser again.
- *   2. Browser language (`navigator.language`), matched against
- *      SUPPORTED_LANGS.
- *   3. DEFAULT_LANG as a last-resort fallback.
+ * Приоритет языка: сохранённый выбор пользователя (localStorage) →
+ * язык браузера → DEFAULT_LANG.
  *
- * Usage:
- *   import { t, initI18n } from "./i18n.js?v=1";
- *   initI18n();               // detects/loads lang, translates the DOM, wires the switcher
- *   t("toast.renamed", { from, to, added })
+ * import { t, initI18n } from "./i18n.js?v=1";
+ * initI18n();
+ * t("toast.renamed", { from, to, added })
  */
 
 const STORAGE_KEY = "family-tree:lang";
@@ -200,12 +194,10 @@ function persistLang(lang) {
   try {
     localStorage.setItem(STORAGE_KEY, lang);
   } catch {
-    // localStorage unavailable (private mode / quota) — language just
-    // won't survive a reload, no need to block anything else on it.
   }
 }
 
-/** Translate `key`, interpolating `{placeholders}` from `params`. */
+/** Переводит key, подставляя {placeholders} из params. */
 export function t(key, params = {}) {
   const dict = DICTS[currentLang] || DICTS[DEFAULT_LANG];
   let str = dict[key] ?? DICTS[DEFAULT_LANG][key] ?? key;
@@ -219,7 +211,7 @@ export function getLang() {
   return currentLang;
 }
 
-/** Applies translations to every element carrying data-i18n-* attributes. */
+/** Применяет переводы ко всем элементам с data-i18n-* атрибутами. */
 function translateDom() {
   document.documentElement.lang = currentLang;
 
@@ -248,9 +240,7 @@ function translateDom() {
   for (const fn of listeners) fn(currentLang);
 }
 
-/** Re-run whenever the app needs to redraw dynamic (non data-i18n) UI after
- * a language change — e.g. lists rebuilt in JS with hardcoded-at-render-time
- * strings (families list, saved-trees select, etc). */
+/** Подписка для перерисовки динамических списков (не data-i18n) при смене языка. */
 export function onLangChange(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -269,9 +259,8 @@ function wireLangSwitch() {
   btn.addEventListener("click", () => setLang(btn.dataset.nextLang));
 }
 
-/** Resolves the initial language (stored choice > browser > default),
- * translates the static DOM, and wires the switcher button. Call once on
- * startup, before other modules render dynamic lists that call t(). */
+/** Определяет язык при старте и переводит DOM. Вызывается один раз до
+ * рендера остальных модулей. */
 export function initI18n() {
   currentLang = loadStoredLang() || detectBrowserLang();
   wireLangSwitch();

@@ -7,14 +7,6 @@ import { fetchSample, renderPdfBlob } from "./api.js?v=4";
 import { loadDraft, saveDraft, listSavedTrees, saveTreeAs, deleteSavedTree } from "./storage.js?v=4";
 import { t, initI18n, getLang, onLangChange } from "./i18n.js?v=1";
 
-/**
- * The two bundled sample trees. They're never written to localStorage —
- * `refreshSavedTreesSelect()` appends them as virtual options pinned to the
- * bottom of "Мои деревья" every time it rebuilds the list, and they're
- * fetched from the backend on demand when picked. `value` is prefixed so it
- * can never collide with a real saved-tree name. Labels are resolved live
- * via t() (not stored) so they follow the current language.
- */
 const SAMPLE_TREES = [
   { variant: "jp", value: "__sample:jp", get label() { return t("sample.jp"); } },
   { variant: "en", value: "__sample:en", get label() { return t("sample.en"); } },
@@ -35,13 +27,7 @@ function downloadBlob(blob, filename) {
   URL.revokeObjectURL(url);
 }
 
-/**
- * Rasterizes SVG markup to a PNG blob entirely client-side (via <canvas>),
- * so PNG export always matches exactly what's on screen — no extra render
- * round-trip, and no risk of it landing on a different random layout than
- * the SVG/PDF exports. `scaleFactor` renders at higher-than-native
- * resolution so the PNG stays crisp when the tree is large.
- */
+/** Растеризует SVG в PNG на клиенте через <canvas>, без повторного запроса к бэкенду. */
 function svgTextToPngBlob(svgText, scaleFactor = 2) {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -52,7 +38,7 @@ function svgTextToPngBlob(svgText, scaleFactor = 2) {
       canvasEl.width = Math.max(1, Math.round(width * scaleFactor));
       canvasEl.height = Math.max(1, Math.round(height * scaleFactor));
       const ctx = canvasEl.getContext("2d");
-      ctx.fillStyle = "#FDFEFE"; // matches the graph's own bgcolor (graph_builder.py)
+      ctx.fillStyle = "#FDFEFE";
       ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
       ctx.drawImage(image, 0, 0, canvasEl.width, canvasEl.height);
       canvasEl.toBlob((blob) => {
@@ -65,8 +51,7 @@ function svgTextToPngBlob(svgText, scaleFactor = 2) {
   });
 }
 
-/** Runs `action` with the button showing a busy label, restoring it after
- * (used by the PNG/PDF export buttons, which take a moment). */
+/** Выполняет action, временно подменяя текст кнопки на busyLabel. */
 async function withBusyButton(button, busyLabel, action) {
   const originalLabel = button.textContent;
   button.disabled = true;
@@ -97,9 +82,7 @@ function wireTabs() {
   });
 }
 
-/** Rebuilds "Мои деревья": saved trees (A–Z) first, then the two bundled
- * samples pinned at the bottom, always in the same order and never sorted
- * in among the user's own trees. */
+/** Пересобирает список "Мои деревья": сохранённые (A-Я) + примеры внизу. */
 function refreshSavedTreesSelect() {
   const select = document.getElementById("saved-trees");
   const current = select.value;
@@ -113,18 +96,13 @@ function refreshSavedTreesSelect() {
   updateDeleteButtonState();
 }
 
-/** Bundled samples can't be deleted, so grey out "Удалить" while one is selected. */
+/** Встроенные примеры нельзя удалить — блокирует кнопку, пока выбран один из них. */
 function updateDeleteButtonState() {
   const value = document.getElementById("saved-trees").value;
   document.getElementById("delete-tree-btn").disabled = !value || Boolean(sampleByValue(value));
 }
 
-/**
- * Loads whichever tree/sample is currently selected in "Мои деревья".
- * Selecting an entry loads it immediately — there's no separate "Загрузить"
- * button to click, consistent with the rest of the app auto-(re)generating
- * the canvas the moment the data changes (see canvas.js).
- */
+/** Загружает выбранное в "Мои деревья" дерево/пример сразу при выборе. */
 async function loadSelectedTree() {
   const value = document.getElementById("saved-trees").value;
   if (!value) return;
@@ -168,18 +146,13 @@ function wireStoragePanel() {
 
   document.getElementById("delete-tree-btn").addEventListener("click", () => {
     const value = document.getElementById("saved-trees").value;
-    if (!value || sampleByValue(value)) return; // button is disabled for samples anyway
+    if (!value || sampleByValue(value)) return;
     if (confirm(t("storage.delete_confirm", { name: value }))) {
       deleteSavedTree(value);
       refreshSavedTreesSelect();
     }
   });
 
-  /**
-   * Single "Скачать" button reads the chosen format from the adjacent
-   * <select> — same select+button pattern as "Мои деревья" — instead of
-   * one button per format.
-   */
   document.getElementById("export-btn").addEventListener("click", (event) => {
     const format = document.getElementById("export-format").value;
     const button = event.currentTarget;
@@ -207,9 +180,6 @@ function wireStoragePanel() {
       return;
     }
     if (format === "pdf") {
-      // Reuses the seed of the currently-displayed layout so the PDF
-      // matches what's on screen instead of the backend rolling a fresh
-      // random one.
       withBusyButton(button, t("export.preparing_pdf"), async () => {
         downloadBlob(await renderPdfBlob(state.data, getLastSeed()), "family-tree.pdf");
       });
@@ -243,12 +213,7 @@ function wireClearAll() {
   });
 }
 
-/**
- * On a brand-new visit (no draft yet) loads the "jp" sample so people never
- * land on an empty canvas. Once there's a draft (this visit or a later one),
- * that draft always wins — the samples stay reachable from "Мои деревья"
- * but no longer overwrite the person's own in-progress tree.
- */
+/** При первом визите (нет черновика) загружает пример "jp", иначе — черновик. */
 async function bootstrapInitialData() {
   const draft = loadDraft();
   if (draft && validate(draft).length === 0) {
@@ -258,12 +223,11 @@ async function bootstrapInitialData() {
   try {
     setData(await fetchSample("jp"));
   } catch {
-    // Backend not reachable yet: start from an empty tree rather than blocking the UI.
   }
 }
 
 async function main() {
-  initI18n(); // resolve/apply language before anything renders labels
+  initI18n();
   wireTabs();
   initJsonEditor();
   initConstructor();
@@ -271,9 +235,6 @@ async function main() {
   wireStoragePanel();
   wireClearAll();
 
-  // "Мои деревья" mixes static (data-i18n) and dynamic (sample labels,
-  // "Выберите дерево" placeholder rebuilt in JS) text, so it needs an
-  // explicit refresh on language switch on top of the generic DOM pass.
   onLangChange(() => refreshSavedTreesSelect());
 
   subscribe((data) => saveDraft(data));

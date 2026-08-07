@@ -20,17 +20,12 @@ function el(tag, className, text) {
   return node;
 }
 
-/** The "-N" badge for a homonym tag, colored to match the person's gender. */
+/** Значок "-N" для омонима, цвет по полу человека. */
 function nameTagBadge(tag, gender) {
   return el("span", `name-tag name-tag--${gender || "neutral"}`, tag);
 }
 
-/**
- * Renders `name` as its base text plus a .name-tag badge for the "-N" suffix
- * (if any), wrapped so the two sit together as one inline unit. Used both in
- * the people chips and in the families list, so a homonym reads the same
- * way everywhere it appears.
- */
+/** Рендерит имя + значок "-N" (если есть) как единый инлайн-блок. */
 function nameNode(name, gender) {
   const { base, tag } = splitNameTag(name);
   if (!tag) return document.createTextNode(base);
@@ -40,8 +35,7 @@ function nameNode(name, gender) {
   return group;
 }
 
-/** Same as nameNode(), but keeps the base name in its own truncating span
- * (for the people chips, which cap long names with an ellipsis). */
+/** То же, что nameNode(), но с обрезаемым span для длинных имён в чипах. */
 function personChip(name, gender) {
   const chip = el("span", `person-chip ${gender}`);
   const { base, tag } = splitNameTag(name);
@@ -55,7 +49,7 @@ function personChip(name, gender) {
   del.type = "button";
   del.title = t("person.delete.title", { name });
   del.addEventListener("click", (event) => {
-    event.stopPropagation(); // don't also trigger the chip's focus-on-click
+    event.stopPropagation();
     if (confirm(t("person.delete.confirm", { name }))) {
       removePerson(name);
     }
@@ -111,8 +105,7 @@ function renderFamilySelectors() {
   }
 }
 
-/** Appends `names` to `parent`, each rendered via nameNode() (so "-N"
- * homonym tags show as badges), separated by plain-text `separator`. */
+/** Добавляет names в parent через nameNode(), разделяя separator. */
 function appendNameList(parent, names, separator) {
   names.forEach((name, i) => {
     if (i > 0) parent.appendChild(document.createTextNode(separator));
@@ -152,7 +145,7 @@ function renderFamiliesList() {
     del.type = "button";
     del.title = t("families.delete.title");
     del.addEventListener("click", (event) => {
-      event.stopPropagation(); // don't also trigger the row's focus-on-click
+      event.stopPropagation();
       removeFamily(index);
     });
     row.appendChild(del);
@@ -209,5 +202,5 @@ export function initConstructor() {
   wireFamilyForm();
   renderAll();
   subscribe(() => renderAll());
-  onLangChange(() => renderAll()); // re-render dynamic text (e.g. "no children", "None") in the new language
+  onLangChange(() => renderAll());
 }

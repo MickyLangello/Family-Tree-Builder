@@ -1,17 +1,11 @@
-"""Pydantic schemas for the family-tree editor API.
-
-The wire format intentionally mirrors the original ``data.json`` shape used
-by ``neato.py``: a list of ``[parents, children]`` pairs plus two name
-lists for gender, so existing data files can be pasted into the JSON
-editor unchanged.
-"""
+"""Pydantic-схемы API. Формат совпадает с исходным data.json из neato.py."""
 from __future__ import annotations
 
 from typing import List, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-FamilyEntry = List[List[str]]  # [[parent, ...], [child, ...]]
+FamilyEntry = List[List[str]]
 
 
 class TreeData(BaseModel):
@@ -68,9 +62,4 @@ class TreeData(BaseModel):
 
 class RenderRequest(BaseModel):
     data: TreeData
-    # `neato` lays nodes out deterministically for a given input by default,
-    # so re-rendering the same tree always produced the same picture. The
-    # frontend now sends a fresh random seed on every render (manual
-    # "Перегенерировать" click or auto-render after an edit) so a crooked
-    # layout can be nudged into a different one without changing the data.
     seed: Optional[int] = None

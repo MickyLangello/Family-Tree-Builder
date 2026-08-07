@@ -41,9 +41,6 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  /* Buttons that sit on transparent backgrounds (ghost/icon) read this
-     instead of a hardcoded color, so they stay legible on both the dark
-     editor panel and the light paper canvas panel. */
   --panel-fg: var(--ink-text);
   --panel-line: var(--ink-line);
 }
@@ -73,8 +70,6 @@ button, input, select, textarea {
   gap: 14px;
 }
 
-/* Canvas actions (generate / PDF / zoom) live in the header so the canvas
-   panel underneath doesn't need its own toolbar row eating into its height. */
 .app-header__actions {
   display: flex;
   align-items: center;
@@ -250,13 +245,6 @@ input[type="text"], select {
   text-overflow: ellipsis;
 }
 
-/* Every dropdown gets the same custom chevron instead of the browser's own
-   (which on hover/active renders in its own grey, clashing with the rest
-   of the palette here and not themeable via ordinary CSS). `appearance:
-   none` drops the native arrow entirely; the chevron is drawn as a plain
-   SVG background image so its color is just a CSS value like anything
-   else — dim slate at rest, brass on hover/focus, same as the rest of the
-   UI's interactive states. */
 select {
   appearance: none;
   -webkit-appearance: none;
@@ -271,9 +259,6 @@ select:hover, select:focus {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23C9A227' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
-/* Popup list of a <select>: styled explicitly rather than left to "initial",
-   which rendered black text on the (still dark) native dropdown background
-   and made options unreadable. */
 select option {
   color: var(--ink-text);
   background: var(--ink-raised);
@@ -321,11 +306,6 @@ input[type="text"]:focus, select:focus, textarea:focus {
   color: var(--slate);
 }
 
-/* Both labels get one text row of the same height whether or not they carry
-   a ".hint" — previously the hint was a separate flex item that only
-   "Родитель 2" had, which pushed just its <select> a line lower than
-   "Родитель 1"'s. Keeping the hint inline inside this single span, with a
-   fixed line-height, keeps the two dropdowns aligned. */
 .field-row__label-text {
   display: block;
   min-height: 14px;
@@ -370,9 +350,7 @@ input[type="text"]:focus, select:focus, textarea:focus {
 
 .checkbox-chip input { accent-color: var(--brass); }
 
-/* ─────────────────────────  PEOPLE (chips)  ─────────────────────────
-   Wrapping pill chips instead of a vertical list, grouped and tinted by
-   gender (blue / pink, matching the add-person toggle above). */
+/* ─────────────────────────  PEOPLE (chips)  ───────────────────────── */
 .people-groups {
   display: flex;
   flex-direction: column;
@@ -423,11 +401,6 @@ input[type="text"]:focus, select:focus, textarea:focus {
   white-space: nowrap;
 }
 
-/* Small circular "-N" disambiguation badge for homonyms (see splitNameTag()
-   in model.js), same shape/font as .count-badge. Uses a solid background in
-   the gender's own color (not a translucent overlay of the parent's
-   background) so the digit stays readable no matter what it sits on: a
-   light person-chip pill here, or the dark family-row background below. */
 .name-tag {
   display: inline-flex;
   align-items: center;
@@ -445,9 +418,6 @@ input[type="text"]:focus, select:focus, textarea:focus {
 .name-tag--female { background: var(--female); color: #fff; }
 .name-tag--neutral { background: var(--slate); color: var(--ink); }
 
-/* Wraps a name + its .name-tag wherever they appear as plain inline text
-   (e.g. the families list) rather than inside an already-flex .person-chip,
-   so the small gap between name and badge is consistent in both places. */
 .name-tag-group {
   display: inline-flex;
   align-items: center;
@@ -458,9 +428,8 @@ input[type="text"]:focus, select:focus, textarea:focus {
 .person-chip .icon-btn:hover { opacity: 1; background: #00000014; }
 
 /* ─────────────────────────  LISTS  ─────────────────────────
-   No max-height/overflow here on purpose: the surrounding .mode-panel
-   is the single scroll container for the whole constructor tab, so
-   the page doesn't end up with scrollbars nested inside scrollbars. */
+   Скролл общий на .mode-panel, здесь max-height намеренно не задан —
+   чтобы не получить вложенные скроллбары. */
 .families-list {
   list-style: none;
   margin: 0;
@@ -523,10 +492,6 @@ input[type="text"]:focus, select:focus, textarea:focus {
   gap: 10px;
 }
 
-/* Each group is one piece of functionality (pick a saved tree / save the
-   current one / sample + import + export). A hairline under each group
-   (skipped after the last one) reads as a visual break between them
-   without the heaviness of full boxed cards. */
 .storage-group {
   display: flex;
   flex-direction: column;
