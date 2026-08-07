@@ -17,8 +17,6 @@ jobs:
           cache: "pip"
           cache-dependency-path: backend/requirements-dev.txt
 
-      # The graphviz PyPI package only wraps the `neato`/`dot` binaries;
-      # the actual layout engine has to come from apt.
       - name: Install graphviz binaries
         run: sudo apt-get update && sudo apt-get install -y graphviz
 

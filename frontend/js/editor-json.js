@@ -1,5 +1,6 @@
-import { state, subscribe, setData, validate } from "./model.js";
-import { formatTreeJson } from "./format.js";
+import { state, subscribe, setData, validate } from "./model.js?v=4";
+import { formatTreeJson } from "./format.js?v=4";
+import { t } from "./i18n.js?v=1";
 
 let cm = null;
 let applyingExternalChange = false;
@@ -21,7 +22,7 @@ function tryApplyEditorText() {
   try {
     parsed = JSON.parse(text);
   } catch (err) {
-    showError(`Некорректный JSON: ${err.message}`);
+    showError(t("json.invalid", { message: err.message }));
     return;
   }
   const problems = validate(parsed);
@@ -52,11 +53,11 @@ export function initJsonEditor() {
   cm.on("change", () => {
     if (applyingExternalChange) return;
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(tryApplyEditorText, 350);
+    debounceTimer = setTimeout(tryApplyEditorText, 200);
   });
 
   subscribe((data, origin) => {
-    if (origin === "json") return; // this editor caused the change, don't clobber cursor
+    if (origin === "json") return;
     applyingExternalChange = true;
     cm.setValue(formatTreeJson(data));
     applyingExternalChange = false;
@@ -68,7 +69,7 @@ export function initJsonEditor() {
     try {
       parsed = JSON.parse(cm.getValue());
     } catch (err) {
-      showError(`Некорректный JSON: ${err.message}`);
+      showError(t("json.invalid", { message: err.message }));
       return;
     }
     const problems = validate(parsed);
@@ -86,6 +87,5 @@ export function initJsonEditor() {
 }
 
 export function refreshJsonEditorLayout() {
-  // CodeMirror measures itself lazily; call after its panel becomes visible.
   if (cm) cm.refresh();
 }

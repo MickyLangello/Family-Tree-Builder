@@ -26,7 +26,6 @@ def test_display_name_strips_index_suffix():
 def test_build_graph_generations_start_at_one(sample_data):
     _, gen_map = build_graph(sample_data)
     assert min(gen_map.values()) == 1
-    # Root couple should be generation 1
     assert gen_map["Джон"] == 1
     assert gen_map["Сара"] == 1
 

@@ -8,8 +8,10 @@ import {
   addFamily,
   removeFamily,
   splitNameTag,
-} from "./model.js";
-import { showToast } from "./toast.js";
+} from "./model.js?v=4";
+import { showToast } from "./toast.js?v=4";
+import { focusOnName, focusOnFamily } from "./canvas.js?v=4";
+import { t, onLangChange } from "./i18n.js?v=1";
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -18,17 +20,12 @@ function el(tag, className, text) {
   return node;
 }
 
-/** The "-N" badge for a homonym tag, colored to match the person's gender. */
+/** Значок "-N" для омонима, цвет по полу человека. */
 function nameTagBadge(tag, gender) {
   return el("span", `name-tag name-tag--${gender || "neutral"}`, tag);
 }
 
-/**
- * Renders `name` as its base text plus a .name-tag badge for the "-N" suffix
- * (if any), wrapped so the two sit together as one inline unit. Used both in
- * the people chips and in the families list, so a homonym reads the same
- * way everywhere it appears.
- */
+/** Рендерит имя + значок "-N" (если есть) как единый инлайн-блок. */
 function nameNode(name, gender) {
   const { base, tag } = splitNameTag(name);
   if (!tag) return document.createTextNode(base);
@@ -38,23 +35,22 @@ function nameNode(name, gender) {
   return group;
 }
 
-/** Same as nameNode(), but keeps the base name in its own truncating span
- * (for the people chips, which cap long names with an ellipsis). */
+/** То же, что nameNode(), но с обрезаемым span для длинных имён в чипах. */
 function personChip(name, gender) {
   const chip = el("span", `person-chip ${gender}`);
   const { base, tag } = splitNameTag(name);
   chip.appendChild(el("span", "person-chip__name", base));
   if (tag) chip.appendChild(nameTagBadge(tag, gender));
 
+  chip.title = t("person.show.title", { name });
+  chip.addEventListener("click", () => focusOnName(name));
+
   const del = el("button", "icon-btn", "✕");
   del.type = "button";
-  del.title = `Удалить «${name}» (и его роль во всех семьях)`;
-  del.addEventListener("click", () => {
-    if (
-      confirm(
-        `Удалить «${name}»? Это также уберёт его/её из всех семей, где он(а) указан(а).`,
-      )
-    ) {
+  del.title = t("person.delete.title", { name });
+  del.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (confirm(t("person.delete.confirm", { name }))) {
       removePerson(name);
     }
   });
@@ -93,7 +89,7 @@ function renderFamilySelectors() {
   if (people.includes(currentP1)) parent1.value = currentP1;
 
   parent2.innerHTML = "";
-  parent2.appendChild(new Option("Нет", ""));
+  parent2.appendChild(new Option(t("families.parent2.none"), ""));
   for (const name of people) parent2.appendChild(new Option(name, name));
   if (people.includes(currentP2)) parent2.value = currentP2;
 
@@ -109,8 +105,7 @@ function renderFamilySelectors() {
   }
 }
 
-/** Appends `names` to `parent`, each rendered via nameNode() (so "-N"
- * homonym tags show as badges), separated by plain-text `separator`. */
+/** Добавляет names в parent через nameNode(), разделяя separator. */
 function appendNameList(parent, names, separator) {
   names.forEach((name, i) => {
     if (i > 0) parent.appendChild(document.createTextNode(separator));
@@ -128,6 +123,9 @@ function renderFamiliesList() {
 
   families.forEach(([parents, children], index) => {
     const row = el("li", "family-row");
+    row.title = t("families.row.title");
+    row.addEventListener("click", () => focusOnFamily(parents, index));
+
     const body = el("div", "family-row__body");
 
     const parentsLine = el("p", "family-row__parents");
@@ -139,14 +137,17 @@ function renderFamiliesList() {
 
     const childrenLine = el("p", "family-row__children");
     if (children.length) appendNameList(childrenLine, children, ", ");
-    else childrenLine.textContent = "нет детей";
+    else childrenLine.textContent = t("families.no_children");
     body.appendChild(childrenLine);
     row.appendChild(body);
 
     const del = el("button", "icon-btn", "✕");
     del.type = "button";
-    del.title = "Удалить семью";
-    del.addEventListener("click", () => removeFamily(index));
+    del.title = t("families.delete.title");
+    del.addEventListener("click", (event) => {
+      event.stopPropagation();
+      removeFamily(index);
+    });
     row.appendChild(del);
     list.appendChild(row);
   });
@@ -168,7 +169,7 @@ function wirePersonForm() {
     const gender = form.querySelector('input[name="gender"]:checked').value;
     const { renamedFrom, renamedTo, added } = addPersonDedup(name, gender);
     if (renamedFrom) {
-      showToast(`«${renamedFrom}» уже есть → стал «${renamedTo}», новый добавлен как «${added}».`);
+      showToast(t("toast.renamed", { from: renamedFrom, to: renamedTo, added }));
     }
     nameInput.value = "";
     nameInput.focus();
@@ -186,7 +187,7 @@ function wireFamilyForm() {
     );
 
     if (!p1) {
-      alert("Нужен хотя бы один родитель.");
+      alert(t("families.need_parent"));
       return;
     }
     const parents = p2 ? [p1, p2] : [p1];
@@ -201,4 +202,5 @@ export function initConstructor() {
   wireFamilyForm();
   renderAll();
   subscribe(() => renderAll());
+  onLangChange(() => renderAll());
 }

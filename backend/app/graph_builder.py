@@ -1,16 +1,9 @@
-"""Family-tree graph construction.
-
-Refactored from the original ``neato.py`` script: the generation-stabilizing
-BFS, the colour scheme, and the union-node connection logic are unchanged,
-but the function now takes an in-memory dict (matching ``models.TreeData``)
-instead of reading ``data.json`` from disk, and renders to bytes instead of
-writing a file, so it can be called once per HTTP request.
-"""
+"""Построение графа семейного древа (портировано из neato.py)."""
 from __future__ import annotations
 
 import re
 from collections import deque
-from typing import Any, Dict, List, Literal, Set, Tuple
+from typing import Any, Dict, List, Literal, Optional, Set, Tuple
 
 import graphviz
 
@@ -33,13 +26,13 @@ _INDEX_SUFFIX = re.compile(r"-\d+$")
 
 
 def get_display_name(name: str) -> str:
-    """Strip a trailing '-N' disambiguation index (e.g. 'Alex-1' -> 'Alex')."""
+    """Убирает суффикс '-N' у омонимов (например 'Alex-1' -> 'Alex')."""
     return _INDEX_SUFFIX.sub("", name)
 
 
 def _compute_generations(all_people: Set[str], families: List[List[List[str]]]) -> Dict[str, int]:
-    """BFS over a relative-distance graph so every connected branch lines up
-    on the same generation axis, then shift so the eldest ancestor is gen 1.
+    """BFS по графу относительных смещений: все связанные ветви выравниваются
+    по одной оси поколений, затем сдвигаются так, чтобы старший предок был поколением 1.
     """
     adjacency: Dict[str, Dict[str, int]] = {person: {} for person in all_people}
 
@@ -74,13 +67,13 @@ def _compute_generations(all_people: Set[str], families: List[List[List[str]]]) 
     return generation
 
 
-def build_graph(data: Dict[str, Any]) -> Tuple[graphviz.Digraph, Dict[str, int]]:
+def build_graph(
+    data: Dict[str, Any], seed: Optional[int] = None
+) -> Tuple[graphviz.Digraph, Dict[str, int]]:
     families: List[List[List[str]]] = data["families"]
     males: Set[str] = set(data["males"])
     females: Set[str] = set(data["females"])
     all_people: Set[str] = males | females
-    # Names referenced only inside `families` (not listed as male/female)
-    # still get drawn, just with a neutral border, rather than crashing.
     for parents, children in families:
         all_people.update(parents)
         all_people.update(children)
@@ -96,6 +89,8 @@ def build_graph(data: Dict[str, Any]) -> Tuple[graphviz.Digraph, Dict[str, int]]
         pad="1.0",
         fontname="Arial",
     )
+    if seed is not None:
+        g.attr(start=f"random{seed}")
 
     for name in all_people:
         gen = gen_map.get(name, 1)
@@ -149,7 +144,9 @@ def build_graph(data: Dict[str, Any]) -> Tuple[graphviz.Digraph, Dict[str, int]]
     return g, gen_map
 
 
-def render_tree(data: Dict[str, Any], fmt: RenderFormat = "svg") -> bytes:
-    """Build the graph and render it to bytes in the given format."""
-    graph, _ = build_graph(data)
+def render_tree(
+    data: Dict[str, Any], fmt: RenderFormat = "svg", seed: Optional[int] = None
+) -> bytes:
+    """Строит граф и рендерит его в байты нужного формата."""
+    graph, _ = build_graph(data, seed=seed)
     return graph.pipe(format=fmt)
