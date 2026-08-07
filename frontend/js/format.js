@@ -5,8 +5,14 @@
  * very tall wall of text.
  *
  * Layout:
- *   - one family entry per line: [["Parent1","Parent2"],["Child1","Child2"]]
- *   - `namesPerLine` names per line inside males/females
+ *   - families: one block per family, e.g.
+ *       [
+ *         ["Parent1", "Parent2"],
+ *         ["Child1", "Child2"]
+ *       ]
+ *     parents on one line; children wrapped `itemsPerLine` per line (only
+ *     wraps onto multiple lines once there are more than that many).
+ *   - males / females: `itemsPerLine` quoted names per line.
  */
 const INDENT = "  ";
 
@@ -14,20 +20,44 @@ function quote(value) {
   return JSON.stringify(value);
 }
 
-function formatFamiliesBody(families) {
-  return families
-    .map((entry) => INDENT + INDENT + JSON.stringify(entry).replace(/,/g, ", "))
-    .join(",\n");
-}
-
-function formatNamesBody(names, namesPerLine) {
+function formatArrayBody(items, itemsPerLine, stringifyItem) {
   const rows = [];
-  for (let i = 0; i < names.length; i += namesPerLine) {
+  for (let i = 0; i < items.length; i += itemsPerLine) {
     rows.push(
-      INDENT + INDENT + names.slice(i, i + namesPerLine).map(quote).join(", "),
+      INDENT + INDENT + items.slice(i, i + itemsPerLine).map(stringifyItem).join(", "),
     );
   }
   return rows.join(",\n");
+}
+
+/** Renders a name array inline (`["A", "B"]`) if it fits within
+ * `itemsPerLine`, otherwise wraps it onto its own indented multi-line
+ * block, `itemsPerLine` names per row. */
+function formatNameArray(names, itemsPerLine, indent) {
+  if (names.length <= itemsPerLine) {
+    return `[${names.map(quote).join(", ")}]`;
+  }
+  const innerIndent = indent + INDENT;
+  const rows = [];
+  for (let i = 0; i < names.length; i += itemsPerLine) {
+    rows.push(innerIndent + names.slice(i, i + itemsPerLine).map(quote).join(", "));
+  }
+  return `[\n${rows.join(",\n")}\n${indent}]`;
+}
+
+/** One family as a 3-line block: `[`, parents, children, `]` — instead of
+ * cramming the whole `[[parents],[children]]` pair onto a single line,
+ * which (like the old males/females formatting) got unreadable once
+ * several families were squeezed side by side. */
+function formatFamilyEntry([parents, children], indent) {
+  const innerIndent = indent + INDENT;
+  const parentsStr = formatNameArray(parents, 2, innerIndent);
+  const childrenStr = formatNameArray(children, 2, innerIndent);
+  return `${indent}[\n${innerIndent}${parentsStr},\n${innerIndent}${childrenStr}\n${indent}]`;
+}
+
+function formatFamiliesBody(families, indent) {
+  return families.map((entry) => formatFamilyEntry(entry, indent)).join(",\n");
 }
 
 function block(key, items, body, isLast) {
@@ -36,16 +66,16 @@ function block(key, items, body, isLast) {
   return `${INDENT}"${key}": [\n${body}\n${INDENT}]${comma}`;
 }
 
-export function formatTreeJson(data, namesPerLine = 2) {
+export function formatTreeJson(data, itemsPerLine = 2) {
   const families = data.families || [];
   const males = data.males || [];
   const females = data.females || [];
 
   return [
     "{",
-    block("families", families, formatFamiliesBody(families), false),
-    block("males", males, formatNamesBody(males, namesPerLine), false),
-    block("females", females, formatNamesBody(females, namesPerLine), true),
+    block("families", families, formatFamiliesBody(families, INDENT + INDENT), false),
+    block("males", males, formatArrayBody(males, itemsPerLine, quote), false),
+    block("females", females, formatArrayBody(females, itemsPerLine, quote), true),
     "}",
   ].join("\n");
 }

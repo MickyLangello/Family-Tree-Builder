@@ -21,21 +21,21 @@ export async function fetchSample(variant = "jp") {
   return res.json();
 }
 
-export async function renderSvg(data) {
+export async function renderSvg(data, seed) {
   const res = await fetch(`${API_BASE}/api/render/svg`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ data }),
+    body: JSON.stringify({ data, seed }),
   });
   if (!res.ok) throw new Error(await parseErrorDetail(res));
   return res.text();
 }
 
-export async function renderPdfBlob(data) {
+export async function renderPdfBlob(data, seed) {
   const res = await fetch(`${API_BASE}/api/render/pdf`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ data }),
+    body: JSON.stringify({ data, seed }),
   });
   if (!res.ok) throw new Error(await parseErrorDetail(res));
   return res.blob();

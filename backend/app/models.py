@@ -7,7 +7,7 @@ editor unchanged.
 """
 from __future__ import annotations
 
-from typing import List
+from typing import List, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -68,3 +68,9 @@ class TreeData(BaseModel):
 
 class RenderRequest(BaseModel):
     data: TreeData
+    # `neato` lays nodes out deterministically for a given input by default,
+    # so re-rendering the same tree always produced the same picture. The
+    # frontend now sends a fresh random seed on every render (manual
+    # "Перегенерировать" click or auto-render after an edit) so a crooked
+    # layout can be nudged into a different one without changing the data.
+    seed: Optional[int] = None

@@ -55,7 +55,7 @@ def sample(variant: str = "jp") -> Response:
 
 def _render(payload: RenderRequest, fmt: str) -> bytes:
     try:
-        return render_tree(payload.data.model_dump(), fmt=fmt)  # type: ignore[arg-type]
+        return render_tree(payload.data.model_dump(), fmt=fmt, seed=payload.seed)  # type: ignore[arg-type]
     except Exception as exc:  # graphviz raised at pipe() time (e.g. bad name/edge)
         logger.exception("graph render failed")
         raise HTTPException(status_code=422, detail=f"render failed: {exc}") from exc

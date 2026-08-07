@@ -8,8 +8,9 @@ import {
   addFamily,
   removeFamily,
   splitNameTag,
-} from "./model.js";
-import { showToast } from "./toast.js";
+} from "./model.js?v=4";
+import { showToast } from "./toast.js?v=4";
+import { focusOnName, focusOnFamily } from "./canvas.js?v=4";
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -46,10 +47,14 @@ function personChip(name, gender) {
   chip.appendChild(el("span", "person-chip__name", base));
   if (tag) chip.appendChild(nameTagBadge(tag, gender));
 
+  chip.title = `Показать «${name}» на дереве`;
+  chip.addEventListener("click", () => focusOnName(name));
+
   const del = el("button", "icon-btn", "✕");
   del.type = "button";
   del.title = `Удалить «${name}» (и его роль во всех семьях)`;
-  del.addEventListener("click", () => {
+  del.addEventListener("click", (event) => {
+    event.stopPropagation(); // don't also trigger the chip's focus-on-click
     if (
       confirm(
         `Удалить «${name}»? Это также уберёт его/её из всех семей, где он(а) указан(а).`,
@@ -128,6 +133,9 @@ function renderFamiliesList() {
 
   families.forEach(([parents, children], index) => {
     const row = el("li", "family-row");
+    row.title = "Показать эту семью на дереве";
+    row.addEventListener("click", () => focusOnFamily(parents, index));
+
     const body = el("div", "family-row__body");
 
     const parentsLine = el("p", "family-row__parents");
@@ -146,7 +154,10 @@ function renderFamiliesList() {
     const del = el("button", "icon-btn", "✕");
     del.type = "button";
     del.title = "Удалить семью";
-    del.addEventListener("click", () => removeFamily(index));
+    del.addEventListener("click", (event) => {
+      event.stopPropagation(); // don't also trigger the row's focus-on-click
+      removeFamily(index);
+    });
     row.appendChild(del);
     list.appendChild(row);
   });

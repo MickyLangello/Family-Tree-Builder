@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from collections import deque
-from typing import Any, Dict, List, Literal, Set, Tuple
+from typing import Any, Dict, List, Literal, Optional, Set, Tuple
 
 import graphviz
 
@@ -74,7 +74,9 @@ def _compute_generations(all_people: Set[str], families: List[List[List[str]]]) 
     return generation
 
 
-def build_graph(data: Dict[str, Any]) -> Tuple[graphviz.Digraph, Dict[str, int]]:
+def build_graph(
+    data: Dict[str, Any], seed: Optional[int] = None
+) -> Tuple[graphviz.Digraph, Dict[str, int]]:
     families: List[List[List[str]]] = data["families"]
     males: Set[str] = set(data["males"])
     females: Set[str] = set(data["females"])
@@ -96,6 +98,15 @@ def build_graph(data: Dict[str, Any]) -> Tuple[graphviz.Digraph, Dict[str, int]]
         pad="1.0",
         fontname="Arial",
     )
+    if seed is not None:
+        # `start=random<N>` reseeds neato's initial node placement; without it
+        # neato's default initial layout is a deterministic function of the
+        # input graph, so re-rendering identical data always produced the
+        # identical picture. Passing a fresh seed per request restores the
+        # "different layout each time" behaviour the old script had, and
+        # lets the person nudge a crooked layout into a different one via
+        # "Перегенерировать" without touching their data.
+        g.attr(start=f"random{seed}")
 
     for name in all_people:
         gen = gen_map.get(name, 1)
@@ -149,7 +160,9 @@ def build_graph(data: Dict[str, Any]) -> Tuple[graphviz.Digraph, Dict[str, int]]
     return g, gen_map
 
 
-def render_tree(data: Dict[str, Any], fmt: RenderFormat = "svg") -> bytes:
+def render_tree(
+    data: Dict[str, Any], fmt: RenderFormat = "svg", seed: Optional[int] = None
+) -> bytes:
     """Build the graph and render it to bytes in the given format."""
-    graph, _ = build_graph(data)
+    graph, _ = build_graph(data, seed=seed)
     return graph.pipe(format=fmt)

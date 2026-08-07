@@ -250,6 +250,27 @@ input[type="text"], select {
   text-overflow: ellipsis;
 }
 
+/* Every dropdown gets the same custom chevron instead of the browser's own
+   (which on hover/active renders in its own grey, clashing with the rest
+   of the palette here and not themeable via ordinary CSS). `appearance:
+   none` drops the native arrow entirely; the chevron is drawn as a plain
+   SVG background image so its color is just a CSS value like anything
+   else — dim slate at rest, brass on hover/focus, same as the rest of the
+   UI's interactive states. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239AA7BB' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+select:hover, select:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23C9A227' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
 /* Popup list of a <select>: styled explicitly rather than left to "initial",
    which rendered black text on the (still dark) native dropdown background
    and made options unreadable. */
@@ -389,6 +410,7 @@ input[type="text"]:focus, select:focus, textarea:focus {
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
+  cursor: pointer;
 }
 .person-chip.male { background: var(--male-bg); color: var(--male); }
 .person-chip.female { background: var(--female-bg); color: var(--female); }
@@ -456,7 +478,9 @@ input[type="text"]:focus, select:focus, textarea:focus {
   border: 1px solid var(--ink-line);
   border-radius: var(--radius-sm);
   padding: 8px 9px;
+  cursor: pointer;
 }
+.family-row:hover { border-color: var(--brass-dim); }
 
 .family-row__body {
   flex: 1;

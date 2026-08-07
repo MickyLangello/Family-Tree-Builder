@@ -1,5 +1,5 @@
-import { state, subscribe, setData, validate } from "./model.js";
-import { formatTreeJson } from "./format.js";
+import { state, subscribe, setData, validate } from "./model.js?v=4";
+import { formatTreeJson } from "./format.js?v=4";
 
 let cm = null;
 let applyingExternalChange = false;
@@ -52,7 +52,11 @@ export function initJsonEditor() {
   cm.on("change", () => {
     if (applyingExternalChange) return;
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(tryApplyEditorText, 350);
+    // Short debounce (not 0) so the editor doesn't try to parse/apply on
+    // every keystroke — e.g. mid-typing a number or a not-yet-closed
+    // quote/bracket, which would just flash an error. Still short enough
+    // that the constructor panel + canvas feel like they update live.
+    debounceTimer = setTimeout(tryApplyEditorText, 200);
   });
 
   subscribe((data, origin) => {
