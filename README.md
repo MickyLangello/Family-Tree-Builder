@@ -1,50 +1,53 @@
 # Родословная
 
-Веб-редактор семейного древа: конструктор или JSON, SVG-превью и
-экспорт в PDF. Данные хранятся только в `localStorage` браузера —
-на сервер уходят лишь во время самого рендера.
+Веб-редактор семейного древа: конструктор или JSON, SVG-превью, экспорт
+в SVG/PNG/PDF/JSON. Статический сайт без сборки и без бэкенда — все данные
+хранятся в `localStorage` браузера.
 
 ## Стек
 
-- **Бэкенд**: FastAPI, Pydantic, graphviz (`neato`), pytest, ruff
-- **Фронтенд**: ES-модули JS, CodeMirror, `localStorage`
-- **Инфраструктура**: Docker, GitHub Actions (тесты → образ в GHCR → деплой)
+- Рендер дерева: `@hpcc-js/wasm` (Graphviz в WebAssembly), в браузере
+- Фронтенд: ES-модули JS, без фреймворка и сборщика, CodeMirror
+- PDF-экспорт: jsPDF + svg2pdf.js
+- Деплой: GitHub Pages через GitHub Actions
 
 ## Структура
 
 ```
-backend/app/
-  models.py         Pydantic-схема и валидация
-  graph_builder.py   Построение графа (BFS поколений, рендер в SVG/PDF)
-  main.py            /api/render/*, /api/sample
-frontend/
-  index.html, css/, js/
-  js/i18n.js         Мультиязычность (ru/en), язык браузера + переключатель
-.github/workflows/ci.yml
+index.html, css/, favicon.svg
+js/
+  graph-builder.js     Построение DOT-графа из данных дерева
+  render.js             Рендер DOT → SVG через @hpcc-js/wasm
+  export-pdf.js          Экспорт SVG в PDF
+  sample.js               Загрузка встроенных примеров
+  model.js                 Состояние дерева и валидация формата
+  canvas.js                 Рендер-цикл, pan/zoom, фокус на узле
+  editor-constructor.js, editor-json.js   Режимы редактирования
+  storage.js                Сохранённые деревья и черновик в localStorage
+  i18n.js                    Мультиязычность (ru/en)
+sample-data-en.json, sample-data-jp.json
+.github/workflows/deploy.yml   Деплой на GitHub Pages при пуше в main
 ```
 
 ## Локальный запуск
 
-```bash
-cd backend
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-```
-
-Открыть `http://localhost:8000` — фронтенд
-
-## Docker
+Нужен HTTP-сервер из-за ES-модулей и fetch примеров:
 
 ```bash
-docker build -f backend/Dockerfile -t family-tree .
-docker run -p 8000:8000 family-tree
+python -m http.server 8000
 ```
 
-## Тесты и линт
+Открыть `http://localhost:8000`.
 
-```bash
-pip install -r backend/requirements-dev.txt
-pytest
-ruff check backend
-```
+## Self-hosted версия
+
+В ветке `backend-python` есть отдельная self-hosted версия с Python-бэкендом
+и системным Graphviz. Раскладка там доступна только через `neato`, но
+рендер визуально более качественный, чем у WASM-сборки.
+
+## Известные ограничения
+
+- PDF собирается из готового SVG через svg2pdf.js — рендер шрифтов может
+  немного отличаться от прямого экспорта из Graphviz.
+- Первый рендер дерева на странице требует загрузки `~2 МБ` WASM-модуля
+  Graphviz с CDN (далее кешируется браузером).

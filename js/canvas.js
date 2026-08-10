@@ -1,5 +1,5 @@
 import { state, subscribe, validate } from "./model.js?v=4";
-import { renderSvg } from "./api.js?v=4";
+import { renderSvg } from "./render.js?v=1";
 import { t, onLangChange } from "./i18n.js?v=1";
 
 const MIN_SCALE = 0.2;
@@ -18,7 +18,6 @@ let hasRendered = false;
 let autoGenerateTimer = null;
 
 let lastSvgMarkup = null;
-let lastSeed = null;
 
 function showError(message) {
   const banner = document.getElementById("render-error");
@@ -132,13 +131,17 @@ function setEmptyStateVisible(visible) {
   if (empty) empty.style.display = visible ? "" : "none";
 }
 
-/** neato детерминирован для одинаковых данных — нужен свежий seed на каждый рендер. */
+/** Раскладка детерминирована для одинаковых данных — свежий seed на каждый рендер. */
 function randomSeed() {
   return Math.floor(Math.random() * 2 ** 31);
 }
 
 function isTreeEmpty(data) {
   return data.males.length === 0 && data.females.length === 0;
+}
+
+function getSelectedEngine() {
+  return document.getElementById("layout-engine-select")?.value || "dot";
 }
 
 async function generate() {
@@ -154,7 +157,6 @@ async function generate() {
     setEmptyStateVisible(true);
     hasRendered = false;
     lastSvgMarkup = null;
-    lastSeed = null;
     return;
   }
 
@@ -162,14 +164,13 @@ async function generate() {
   setBusy(true);
   try {
     const seed = randomSeed();
-    const svgMarkup = await renderSvg(state.data, seed);
+    const svgMarkup = await renderSvg(state.data, seed, getSelectedEngine());
     const surface = document.getElementById("canvas-surface");
     surface.innerHTML = svgMarkup;
     setEmptyStateVisible(false);
     fitToView();
     hasRendered = true;
     lastSvgMarkup = svgMarkup;
-    lastSeed = seed;
   } catch (err) {
     showError(err.message);
   } finally {
@@ -191,11 +192,6 @@ export function hasRenderedTree() {
 /** Точная разметка SVG, отображаемая сейчас — для экспорта SVG/PNG без лишнего рендера. */
 export function getRenderedSvg() {
   return lastSvgMarkup;
-}
-
-/** Seed текущей раскладки — переиспользуется при экспорте PDF. */
-export function getLastSeed() {
-  return lastSeed;
 }
 
 function wirePanAndZoom() {
@@ -247,6 +243,10 @@ function wirePanAndZoom() {
 
 export function initCanvas() {
   document.getElementById("generate-btn").addEventListener("click", () => {
+    clearTimeout(autoGenerateTimer);
+    generate();
+  });
+  document.getElementById("layout-engine-select").addEventListener("change", () => {
     clearTimeout(autoGenerateTimer);
     generate();
   });
