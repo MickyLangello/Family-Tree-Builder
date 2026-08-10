@@ -1,8 +1,17 @@
 # Родословная
 
+[![Deploy to GitHub Pages](https://github.com/mickylangello/Family-Tree-Builder/actions/workflows/deploy.yml/badge.svg)](https://github.com/mickylangello/Family-Tree-Builder/actions)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Online-brightgreen)](https://mickylangello.github.io/Family-Tree-Builder/)
+![Graphviz WASM](https://img.shields.io/badge/graphviz-wasm-orange.svg)
+![Platform](https://img.shields.io/badge/platform-Web-lightgrey.svg)
+
 Веб-редактор семейного древа: конструктор или JSON, SVG-превью, экспорт
 в SVG/PNG/PDF/JSON. Статический сайт без сборки и без бэкенда — все данные
 хранятся в `localStorage` браузера.
+
+Попробовать проект в браузере: [https://mickylangello.github.io/Family-Tree-Builder/](https://mickylangello.github.io/Family-Tree-Builder/)
+
+![Скриншот страницы](docs/screenshots/page.png)
 
 ## Стек
 
@@ -45,9 +54,9 @@ python -m http.server 8000
 и системным Graphviz. Раскладка там доступна только через `neato`, но
 рендер визуально более качественный, чем у WASM-сборки.
 
-## Известные ограничения
+## Скриншоты
+|                                       |                                    |
+| :-------------------------------------------: | :--------------------------------------------: |
+| ![jp, dot](docs/screenshots/jp_dot.png)       | ![jp, neato](docs/screenshots/jp_neato.png)    |
 
-- PDF собирается из готового SVG через svg2pdf.js — рендер шрифтов может
-  немного отличаться от прямого экспорта из Graphviz.
-- Первый рендер дерева на странице требует загрузки `~2 МБ` WASM-модуля
-  Graphviz с CDN (далее кешируется браузером).
+![en, dot](docs/screenshots/en_dot.png)
