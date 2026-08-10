@@ -20,6 +20,30 @@ const UNKNOWN_BORDER = "#7F8C8D";
 
 const INDEX_SUFFIX_RE = /-\d+$/;
 
+/** Небольшой детерминированный PRNG (mulberry32) — чтобы из числового seed
+ * получить воспроизводимую, но при каждом вызове разную последовательность. */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Перемешивает копию массива по Фишеру-Йейтсу с помощью seed-based RNG. */
+function seededShuffle(array, seed) {
+  const result = array.slice();
+  const rand = mulberry32(seed);
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
 /** Убирает суффикс "-N" у омонимов (например "Alex-1" -> "Alex"). */
 export function getDisplayName(name) {
   return name.replace(INDEX_SUFFIX_RE, "");
@@ -105,6 +129,20 @@ export function buildGraph(data, seed = null) {
 
   const genMap = computeGenerations(allPeople, families);
 
+  // Порядок узлов/рёбер в исходнике DOT влияет на итоговую раскладку —
+  // в т.ч. у движка dot, который не поддерживает graph-атрибут "start".
+  // Перемешиваем его по seed, чтобы "Перегенерировать" давало новый
+  // результат даже на детерминированных движках, а не только при смене
+  // самого движка.
+  const peopleOrder = seed !== null ? seededShuffle([...allPeople], seed) : [...allPeople];
+  const familiesOrder =
+    seed !== null
+      ? seededShuffle(
+          families.map((entry, i) => [entry, i]),
+          seed + 1,
+        )
+      : families.map((entry, i) => [entry, i]);
+
   const lines = [];
   lines.push("digraph FamilyTree {");
   lines.push(
@@ -119,7 +157,7 @@ export function buildGraph(data, seed = null) {
     })};`,
   );
 
-  for (const name of allPeople) {
+  for (const name of peopleOrder) {
     const gen = genMap.has(name) ? genMap.get(name) : 1;
     const fillColor = GEN_COLORS[gen] ?? DEFAULT_GEN_COLOR;
     let borderColor;
@@ -141,7 +179,7 @@ export function buildGraph(data, seed = null) {
     );
   }
 
-  families.forEach(([parents, children], i) => {
+  familiesOrder.forEach(([[parents, children], i]) => {
     if (parents.length === 2) {
       const unionId = `u_${i}`;
       lines.push(`  ${quoteDot(unionId)} ${attrList({ label: "", shape: "point", width: "0.04", color: "#27AE60" })};`);

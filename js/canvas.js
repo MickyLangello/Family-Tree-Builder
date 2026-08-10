@@ -131,13 +131,20 @@ function setEmptyStateVisible(visible) {
   if (empty) empty.style.display = visible ? "" : "none";
 }
 
-/** neato детерминирован для одинаковых данных — нужен свежий seed на каждый рендер. */
+/** Раскладка детерминирована для одинаковых входных данных — нужен свежий
+ * seed на каждый рендер, чтобы "Перегенерировать" давало другой результат
+ * (в т.ч. у dot, который не умеет в graph-атрибут "start" и переупорядочивает
+ * узлы/рёбра по seed внутри buildGraph). */
 function randomSeed() {
   return Math.floor(Math.random() * 2 ** 31);
 }
 
 function isTreeEmpty(data) {
   return data.males.length === 0 && data.females.length === 0;
+}
+
+function getSelectedEngine() {
+  return document.getElementById("layout-engine-select")?.value || "dot";
 }
 
 async function generate() {
@@ -160,7 +167,7 @@ async function generate() {
   setBusy(true);
   try {
     const seed = randomSeed();
-    const svgMarkup = await renderSvg(state.data, seed);
+    const svgMarkup = await renderSvg(state.data, seed, getSelectedEngine());
     const surface = document.getElementById("canvas-surface");
     surface.innerHTML = svgMarkup;
     setEmptyStateVisible(false);
@@ -239,6 +246,10 @@ function wirePanAndZoom() {
 
 export function initCanvas() {
   document.getElementById("generate-btn").addEventListener("click", () => {
+    clearTimeout(autoGenerateTimer);
+    generate();
+  });
+  document.getElementById("layout-engine-select").addEventListener("change", () => {
     clearTimeout(autoGenerateTimer);
     generate();
   });

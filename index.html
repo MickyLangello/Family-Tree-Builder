@@ -23,6 +23,15 @@
   </div>
 
   <div class="app-header__actions">
+    <label class="layout-engine-label" for="layout-engine-select" data-i18n="app.layout_engine.label">Алгоритм</label>
+    <select id="layout-engine-select" data-i18n-aria-label="app.layout_engine.aria" aria-label="Алгоритм раскладки" title="Алгоритм раскладки Graphviz">
+      <option value="dot" selected>dot</option>
+      <option value="neato">neato</option>
+      <option value="fdp">fdp</option>
+      <option value="sfdp">sfdp</option>
+      <option value="circo">circo</option>
+      <option value="twopi">twopi</option>
+    </select>
     <button class="btn btn--primary" id="generate-btn" type="button">
       <svg class="btn__icon" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M11 2 4 11h5l-1 7 7-9h-5l1-7Z" fill="currentColor"/></svg>
       <span data-i18n="app.generate">Перегенерировать</span>
@@ -175,9 +184,11 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
-<!-- PDF-экспорт (клиентский, без бэкенда): jsPDF + svg2pdf.js -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.4.0/dist/svg2pdf.umd.min.js"></script>
+<!-- PDF-экспорт (клиентский, без бэкенда): jsPDF + svg2pdf.js. Пин по мажорной
+     версии (@2), чтобы не полагаться на конкретный patch-релиз, которого может
+     не быть на CDN. -->
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2/dist/svg2pdf.umd.min.js"></script>
 <script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>

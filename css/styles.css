@@ -76,6 +76,12 @@ button, input, select, textarea {
   gap: 8px;
 }
 
+.layout-engine-label {
+  font-size: 12px;
+  color: var(--slate);
+  white-space: nowrap;
+}
+
 .spine-mark {
   width: 6px;
   height: 34px;
