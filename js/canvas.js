@@ -131,10 +131,7 @@ function setEmptyStateVisible(visible) {
   if (empty) empty.style.display = visible ? "" : "none";
 }
 
-/** Раскладка детерминирована для одинаковых входных данных — нужен свежий
- * seed на каждый рендер, чтобы "Перегенерировать" давало другой результат
- * (в т.ч. у dot, который не умеет в graph-атрибут "start" и переупорядочивает
- * узлы/рёбра по seed внутри buildGraph). */
+/** Раскладка детерминирована для одинаковых данных — свежий seed на каждый рендер. */
 function randomSeed() {
   return Math.floor(Math.random() * 2 ** 31);
 }

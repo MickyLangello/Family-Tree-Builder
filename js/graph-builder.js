@@ -1,9 +1,4 @@
-/**
- * Построение графа семейного древа в формате DOT (Graphviz).
- * Прямой JS-порт бывшего backend/app/graph_builder.py — логика не менялась,
- * только Python graphviz.Digraph заменён на ручную сборку текста DOT,
- * который затем рендерится в браузере через @hpcc-js/wasm (движок neato).
- */
+// Сборка графа семейного древа в формате DOT (Graphviz).
 
 const GEN_COLORS = {
   1: "#C1E1C1",
@@ -20,8 +15,7 @@ const UNKNOWN_BORDER = "#7F8C8D";
 
 const INDEX_SUFFIX_RE = /-\d+$/;
 
-/** Небольшой детерминированный PRNG (mulberry32) — чтобы из числового seed
- * получить воспроизводимую, но при каждом вызове разную последовательность. */
+/** mulberry32: детерминированный PRNG из числового seed. */
 function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {
@@ -33,7 +27,6 @@ function mulberry32(seed) {
   };
 }
 
-/** Перемешивает копию массива по Фишеру-Йейтсу с помощью seed-based RNG. */
 function seededShuffle(array, seed) {
   const result = array.slice();
   const rand = mulberry32(seed);
@@ -44,16 +37,11 @@ function seededShuffle(array, seed) {
   return result;
 }
 
-/** Убирает суффикс "-N" у омонимов (например "Alex-1" -> "Alex"). */
-export function getDisplayName(name) {
+function getDisplayName(name) {
   return name.replace(INDEX_SUFFIX_RE, "");
 }
 
-/**
- * BFS по графу относительных смещений: все связанные ветви выравниваются
- * по одной оси поколений, затем сдвигаются так, чтобы старший предок был
- * поколением 1.
- */
+/** BFS: выравнивает связанные ветви по одной оси поколений, старший предок = 1. */
 function computeGenerations(allPeople, families) {
   const adjacency = new Map();
   for (const person of allPeople) adjacency.set(person, new Map());
@@ -98,13 +86,11 @@ function computeGenerations(allPeople, families) {
   return generation;
 }
 
-/** Экранирует и оборачивает значение в кавычки для DOT (id/строковый атрибут). */
 function quoteDot(value) {
   return `"${String(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 }
 
-/** Форматирует список атрибутов в "[key=value, ...]". HTML-подобные значения
- * (начинаются с "<") передаются как есть, без кавычек — так того требует DOT. */
+// HTML-подобные значения ("<...") передаются без кавычек, как того требует DOT.
 function attrList(attrs) {
   const parts = Object.entries(attrs)
     .filter(([, v]) => v !== undefined && v !== null)
@@ -112,11 +98,6 @@ function attrList(attrs) {
   return parts.length ? `[${parts.join(", ")}]` : "";
 }
 
-/**
- * Строит граф и возвращает { dot, genMap }.
- * @param {{families: [string[], string[]][], males: string[], females: string[]}} data
- * @param {number|null} seed - случайное зерно для раскладки neato (иначе рендер детерминирован)
- */
 export function buildGraph(data, seed = null) {
   const families = data.families;
   const males = new Set(data.males);
@@ -129,11 +110,8 @@ export function buildGraph(data, seed = null) {
 
   const genMap = computeGenerations(allPeople, families);
 
-  // Порядок узлов/рёбер в исходнике DOT влияет на итоговую раскладку —
-  // в т.ч. у движка dot, который не поддерживает graph-атрибут "start".
-  // Перемешиваем его по seed, чтобы "Перегенерировать" давало новый
-  // результат даже на детерминированных движках, а не только при смене
-  // самого движка.
+  // Порядок узлов/рёбер в DOT влияет на раскладку — перемешиваем его по seed,
+  // чтобы "Перегенерировать" работал и для dot (не поддерживает start=random).
   const peopleOrder = seed !== null ? seededShuffle([...allPeople], seed) : [...allPeople];
   const familiesOrder =
     seed !== null

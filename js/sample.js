@@ -1,7 +1,3 @@
-/**
- * Загрузка встроенных примеров дерева напрямую как статических JSON-файлов.
- * Заменяет прежний GET /api/sample?variant=...
- */
 const SAMPLE_FILES = {
   jp: "sample-data-jp.json",
   en: "sample-data-en.json",

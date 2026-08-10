@@ -40,7 +40,6 @@ export function genderOf(name, data = state.data) {
   return null;
 }
 
-/** Дублирует Pydantic-валидацию бэкенда для мгновенной обратной связи в редакторе. */
 export function validate(data) {
   const problems = [];
 

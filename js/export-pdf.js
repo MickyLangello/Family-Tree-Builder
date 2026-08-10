@@ -1,11 +1,6 @@
-/**
- * Экспорт текущего SVG-дерева в PDF прямо в браузере, без бэкенда.
- * Библиотеки jsPDF и svg2pdf.js подключены в index.html как UMD-скрипты
- * (window.jspdf.jsPDF, doc.svg(...) — плагин svg2pdf патчит прототип jsPDF).
- * Заменяет прежний POST /api/render/pdf.
- */
+// Экспорт SVG-дерева в PDF в браузере: jsPDF + svg2pdf.js (UMD-скрипты,
+// подключены в index.html; svg2pdf патчит doc.svg(...) в прототип jsPDF).
 
-/** Превращает markup SVG в отсоединённый от документа <svg>-элемент с известными размерами. */
 function svgMarkupToElement(svgMarkup) {
   const wrapper = document.createElement("div");
   wrapper.style.position = "fixed";
@@ -26,7 +21,6 @@ function svgPixelSize(svg) {
   return { width: rect.width || 800, height: rect.height || 600 };
 }
 
-/** Рендерит markup SVG дерева в Blob PDF. */
 export async function renderPdfBlob(svgMarkup) {
   if (!window.jspdf?.jsPDF) {
     throw new Error("Библиотека jsPDF не загрузилась (проверьте подключение к CDN)");
