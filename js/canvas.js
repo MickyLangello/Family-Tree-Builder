@@ -1,5 +1,5 @@
 import { state, subscribe, validate } from "./model.js?v=4";
-import { renderSvg } from "./api.js?v=4";
+import { renderSvg } from "./render.js?v=1";
 import { t, onLangChange } from "./i18n.js?v=1";
 
 const MIN_SCALE = 0.2;
@@ -18,7 +18,6 @@ let hasRendered = false;
 let autoGenerateTimer = null;
 
 let lastSvgMarkup = null;
-let lastSeed = null;
 
 function showError(message) {
   const banner = document.getElementById("render-error");
@@ -154,7 +153,6 @@ async function generate() {
     setEmptyStateVisible(true);
     hasRendered = false;
     lastSvgMarkup = null;
-    lastSeed = null;
     return;
   }
 
@@ -169,7 +167,6 @@ async function generate() {
     fitToView();
     hasRendered = true;
     lastSvgMarkup = svgMarkup;
-    lastSeed = seed;
   } catch (err) {
     showError(err.message);
   } finally {
@@ -191,11 +188,6 @@ export function hasRenderedTree() {
 /** Точная разметка SVG, отображаемая сейчас — для экспорта SVG/PNG без лишнего рендера. */
 export function getRenderedSvg() {
   return lastSvgMarkup;
-}
-
-/** Seed текущей раскладки — переиспользуется при экспорте PDF. */
-export function getLastSeed() {
-  return lastSeed;
 }
 
 function wirePanAndZoom() {

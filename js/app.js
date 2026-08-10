@@ -2,8 +2,9 @@ import { state, subscribe, setData, validate, clearAll } from "./model.js?v=4";
 import { formatTreeJson } from "./format.js?v=4";
 import { initJsonEditor, refreshJsonEditorLayout } from "./editor-json.js?v=4";
 import { initConstructor } from "./editor-constructor.js?v=4";
-import { initCanvas, getRenderedSvg, getLastSeed } from "./canvas.js?v=4";
-import { fetchSample, renderPdfBlob } from "./api.js?v=4";
+import { initCanvas, getRenderedSvg } from "./canvas.js?v=4";
+import { fetchSample } from "./sample.js?v=1";
+import { renderPdfBlob } from "./export-pdf.js?v=1";
 import { loadDraft, saveDraft, listSavedTrees, saveTreeAs, deleteSavedTree } from "./storage.js?v=4";
 import { t, initI18n, getLang, onLangChange } from "./i18n.js?v=1";
 
@@ -181,7 +182,7 @@ function wireStoragePanel() {
     }
     if (format === "pdf") {
       withBusyButton(button, t("export.preparing_pdf"), async () => {
-        downloadBlob(await renderPdfBlob(state.data, getLastSeed()), "family-tree.pdf");
+        downloadBlob(await renderPdfBlob(svg), "family-tree.pdf");
       });
     }
   });
